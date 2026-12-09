@@ -1,0 +1,33 @@
+{
+  "schedule": {
+    "date": "2026-12-08",
+    "blocks": [
+      { "id": "b1", "title": "아침 공부", "start": "07:00", "end": "08:00", "type": "offline" },
+      { "id": "b2", "title": "과제", "start": "19:00", "end": "21:00", "type": "use",
+        "phone": { "allowed": false, "budgetMin": 0, "apps": [] },
+        "pc": { "allowed": true, "budgetMin": 90, "apps": ["chrome.exe", "Code.exe"] } },
+      { "id": "b3", "title": "휴식", "start": "21:00", "end": "22:00", "type": "rest" },
+      { "id": "b4", "title": "연락", "start": "22:00", "end": "22:30", "type": "use",
+        "phone": { "allowed": true, "budgetMin": 0, "apps": ["com.kakao.talk"] } },
+      { "id": "b5", "title": "자정 전", "start": "23:30", "end": "24:00", "type": "offline" },
+      { "id": "bad", "title": "깨진 블록", "start": "25:00", "end": "26:00", "type": "offline" },
+      { "id": "b6", "title": "알 수 없음", "start": "12:00", "end": "13:00", "type": "party" }
+    ]
+  },
+  "cases": [
+    { "name": "블록 없는 시간은 자유", "time": "06:59", "device": "phone", "usedSec": 0, "escaped": null, "mode": "FREE", "reason": "NO_BLOCK", "remainingSec": null },
+    { "name": "offline 시작 순간 잠금", "time": "07:00", "device": "phone", "usedSec": 0, "escaped": null, "mode": "LOCKED", "reason": "OFFLINE", "remainingSec": null },
+    { "name": "offline은 PC도 잠금", "time": "07:59", "device": "pc", "usedSec": 0, "escaped": null, "mode": "LOCKED", "reason": "OFFLINE", "remainingSec": null },
+    { "name": "끝 시각은 블록에 포함 안 됨", "time": "08:00", "device": "pc", "usedSec": 0, "escaped": null, "mode": "FREE", "reason": "NO_BLOCK", "remainingSec": null },
+    { "name": "비상탈출한 블록은 자유", "time": "07:30", "device": "pc", "usedSec": 0, "escaped": "b1", "mode": "FREE", "reason": "ESCAPED", "remainingSec": null },
+    { "name": "다른 블록 탈출은 무관", "time": "07:30", "device": "pc", "usedSec": 0, "escaped": "b2", "mode": "LOCKED", "reason": "OFFLINE", "remainingSec": null },
+    { "name": "use 블록에서 허용 안 된 기기는 잠금", "time": "19:30", "device": "phone", "usedSec": 0, "escaped": null, "mode": "LOCKED", "reason": "NOT_ALLOWED", "remainingSec": null },
+    { "name": "use 블록 PC는 제한 사용", "time": "19:30", "device": "pc", "usedSec": 600, "escaped": null, "mode": "LIMITED", "reason": "USE", "remainingSec": 4800 },
+    { "name": "예산 소진하면 잠금", "time": "20:45", "device": "pc", "usedSec": 5400, "escaped": null, "mode": "LOCKED", "reason": "BUDGET_USED", "remainingSec": null },
+    { "name": "rest는 자유", "time": "21:10", "device": "pc", "usedSec": 0, "escaped": null, "mode": "FREE", "reason": "REST", "remainingSec": null },
+    { "name": "예산 0이면 블록 끝까지 제한 사용", "time": "22:10", "device": "phone", "usedSec": 99999, "escaped": null, "mode": "LIMITED", "reason": "USE", "remainingSec": null },
+    { "name": "phone 규칙만 있는 블록에서 PC는 잠금", "time": "22:10", "device": "pc", "usedSec": 0, "escaped": null, "mode": "LOCKED", "reason": "NOT_ALLOWED", "remainingSec": null },
+    { "name": "24:00 끝 블록의 마지막 분", "time": "23:59", "device": "phone", "usedSec": 0, "escaped": null, "mode": "LOCKED", "reason": "OFFLINE", "remainingSec": null },
+    { "name": "알 수 없는 종류는 자유(안전한 쪽)", "time": "12:30", "device": "phone", "usedSec": 0, "escaped": null, "mode": "FREE", "reason": "NO_BLOCK", "remainingSec": null }
+  ]
+}

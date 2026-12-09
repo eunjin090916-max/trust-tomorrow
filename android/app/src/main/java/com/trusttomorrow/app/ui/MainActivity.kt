@@ -1,0 +1,92 @@
+package com.trusttomorrow.app.ui
+
+import android.Manifest
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import com.trusttomorrow.app.data.Store
+import com.trusttomorrow.app.guard.GuardService
+import kotlinx.coroutines.delay
+
+enum class Screen { SETUP, HOME, EDITOR, SENTENCES, ESCAPE, PROTECTION }
+
+val Navy = Color(0xFF1F2A44)
+val Amber = Color(0xFFE8A33D)
+val Paper = Color(0xFFF7F4EE)
+val LockRed = Color(0xFFB3412F)
+val LimitBlue = Color(0xFF2F6DB3)
+val FreeGreen = Color(0xFF3C8D5A)
+
+class MainActivity : ComponentActivity() {
+    private val notiPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= 33) notiPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        setContent {
+            MaterialTheme(
+                colorScheme = lightColorScheme(
+                    primary = Navy, onPrimary = Color.White,
+                    secondary = Amber, onSecondary = Navy,
+                    background = Paper, surface = Paper,
+                    error = LockRed,
+                )
+            ) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    Box(Modifier.safeDrawingPadding()) { AppRoot() }
+                }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        GuardService.start(this)
+        GuardService.requestSync(this)
+    }
+}
+
+@Composable
+fun AppRoot() {
+    val ctx = LocalContext.current
+    var screen by remember { mutableStateOf(Store(ctx).let { if (it.config == null || it.needsLogin) Screen.SETUP else Screen.HOME }) }
+    // 1초마다 화면 갱신 (남은 시간, 동기화 결과 반영)
+    var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1000)
+            tick++
+        }
+    }
+    BackHandler(enabled = screen != Screen.HOME && screen != Screen.SETUP) { screen = Screen.HOME }
+    val go: (Screen) -> Unit = { screen = it }
+    when (screen) {
+        Screen.SETUP -> SetupScreen(onDone = { screen = Screen.HOME })
+        Screen.HOME -> HomeScreen(tick, go)
+        Screen.EDITOR -> EditorScreen(go)
+        Screen.SENTENCES -> SentencesScreen(go)
+        Screen.ESCAPE -> EscapeScreen(tick, go)
+        Screen.PROTECTION -> ProtectionScreen(tick, go)
+    }
+}

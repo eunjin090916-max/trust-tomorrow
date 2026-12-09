@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>믿는다, 내일의 나 — 내려받기</title>
+<meta name="description" content="어제의 내가 정한 일정대로 오늘의 폰과 PC를 쓰게 돕는 앱">
+<style>
+  :root {
+    --navy: #1f2a44; --amber: #e8a33d; --paper: #f7f4ee; --ink: #1c1f26;
+    --muted: #5b6270; --line: #e3ddd2; --lock: #b3412f; --use: #2f6db3; --free: #3c8d5a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    line-height: 1.65; font-size: 16px;
+  }
+  header { background: var(--navy); color: #f4efe6; padding: 56px 20px 64px; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 34px; margin: 0 0 8px; letter-spacing: -0.5px; }
+  h1 .star { color: var(--amber); }
+  .tag { font-size: 18px; opacity: .9; margin: 0; }
+  .ver { margin-top: 18px; font-size: 14px; opacity: .75; }
+  main { padding: 0 20px 60px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: -36px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .card h2 { font-size: 20px; margin: 0 0 4px; }
+  .card p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+  .btn {
+    display: inline-block; background: var(--navy); color: #fff; text-decoration: none;
+    padding: 12px 18px; border-radius: 10px; font-weight: 600;
+  }
+  .btn:hover { background: #2b3a5e; }
+  .btn.off { background: #9aa1ad; pointer-events: none; }
+  section { margin-top: 44px; }
+  section h2 { font-size: 22px; margin: 0 0 12px; }
+  .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .mode { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .mode b { display: block; margin-bottom: 2px; }
+  .lock b { color: var(--lock); } .use b { color: var(--use); } .free b { color: var(--free); }
+  ol { padding-left: 22px; margin: 8px 0; }
+  li { margin: 6px 0; }
+  .note { background: #fff7e8; border: 1px solid #f0dcb4; border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+  code { background: #ece6db; padding: 1px 6px; border-radius: 5px; font-size: 14px; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+  footer { border-top: 1px solid var(--line); padding: 24px 20px; color: var(--muted); font-size: 14px; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>믿는다, 내일의 나 <span class="star">★</span></h1>
+    <p class="tag">어제의 내가 정한 일정대로, 오늘의 폰과 PC를 쓴다.</p>
+    <p class="ver" id="ver">최신 버전 확인 중</p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="cards">
+      <div class="card">
+        <h2>폰 앱 (안드로이드)</h2>
+        <p>안드로이드 8 이상. 일정은 폰 앱에서 짠다.</p>
+        <a class="btn" id="apk" href="#">APK 내려받기</a>
+      </div>
+      <div class="card">
+        <h2>PC 프로그램 (윈도우)</h2>
+        <p>윈도우 10, 11 (64비트). 폰에서 짠 일정이 PC에도 적용된다.</p>
+        <a class="btn" id="exe" href="#">설치 파일 내려받기</a>
+      </div>
+    </div>
+
+    <section>
+      <h2>이렇게 동작한다</h2>
+      <p>내일 일정은 오늘 밤 23:00까지만 고칠 수 있다. 그 뒤로는 봉인돼서 당일의 나는 바꿀 수 없다. 일정을 안 짜면 가장 최근 일정이 그대로 반복된다.</p>
+      <div class="modes">
+        <div class="mode lock"><b>기기 없이</b>폰과 PC를 모두 잠근다. 전화와 긴급 전화는 항상 된다.</div>
+        <div class="mode use"><b>정해서 사용</b>정한 기기에서, 정한 앱만, 정한 시간만큼 쓴다.</div>
+        <div class="mode free"><b>쉬는 시간</b>자유롭게 쓴다. 블록이 없는 시간도 자유다.</div>
+      </div>
+      <p>정말 급할 때는 <b>비상탈출</b>을 쓴다. 한 달에 2번, 미리 써 둔 응원 문장 3개를 그대로 따라 쓰고 5분을 기다리면 지금 블록 하나가 풀린다.</p>
+    </section>
+
+    <section class="cols">
+      <div>
+        <h2>폰에 설치하기</h2>
+        <ol>
+          <li>위의 <b>APK 내려받기</b>를 폰에서 누른다.</li>
+          <li>받은 파일을 연다. '출처를 알 수 없는 앱' 허용을 물으면 허용한다.</li>
+          <li>앱에서 <b>처음이면 가입하기</b>를 누른다.</li>
+          <li><b>보호 설정</b>에서 1~3번을 위에서부터 켠다.</li>
+          <li>응원 문장을 3개 이상 쓰고, 내일 일정을 짠다.</li>
+        </ol>
+        <p class="note">접근성을 켤 때 '제한된 설정'이라며 막히면: 설정 &gt; 애플리케이션 &gt; 내일의 나 &gt; 오른쪽 위 ⋮ &gt; <b>제한된 설정 허용</b>을 누른 뒤 다시 켠다. 플레이스토어 밖에서 받은 앱이라 한 번 거치는 단계다.</p>
+      </div>
+      <div>
+        <h2>PC에 설치하기</h2>
+        <ol>
+          <li>위의 <b>설치 파일 내려받기</b>를 누르고 받은 파일을 실행한다.</li>
+          <li>'Windows의 PC 보호' 창이 뜨면 <b>추가 정보 &gt; 실행</b>을 누른다. 코드 서명이 없는 프로그램이라 뜨는 경고다.</li>
+          <li>폰 앱과 같은 이메일, 비밀번호를 넣고 <b>설치</b>를 누른다.</li>
+          <li>관리자 권한을 물으면 <b>예</b>를 누른다.</li>
+          <li>작업 표시줄 오른쪽에 동그란 시계 아이콘이 뜨면 끝이다.</li>
+        </ol>
+        <p class="note">평소 쓰는 윈도우 계정이 관리자면 보호를 끌 수 있다. 관리자용 계정을 따로 만들어 비밀번호는 가족에게 맡기고, 평소 계정은 <b>표준 사용자</b>로 바꾸는 것을 권한다.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>지우려면</h2>
+      <p><b>폰:</b> 앱의 보호 설정 &gt; 보호 해제를 누른 뒤 앱을 지운다. 충동적으로 지우지 못하게, 그날 일정이 비어 있을 때만 풀린다. 지우고 싶은 날의 일정을 전날에 '블록 없음'으로 저장해 둔다.<br>
+      <b>PC:</b> 설정 &gt; 앱 &gt; 설치된 앱에서 '믿는다, 내일의 나'를 제거한다. 관리자 권한이 필요하다.</p>
+    </section>
+
+    <section>
+      <h2>개인정보</h2>
+      <p>서버에는 가입 이메일, 짠 일정, 응원 문장, 비상탈출 기록만 저장된다. 각 데이터는 본인 계정으로만 읽고 쓸 수 있다.
+      폰 앱은 접근성 권한으로 '지금 화면 맨 앞에 뜬 앱의 이름'만 확인하고, 화면 내용은 읽지 않는다. 앱 이름과 사용 시간은 기기 밖으로 보내지 않는다.</p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span id="repo">소스 코드</span>
+  </div>
+</footer>
+
+<script>
+  // GitHub Pages 주소(owner.github.io/repo)에서 저장소를 알아낸다
+  (function () {
+    var owner = location.hostname.split('.')[0];
+    var repo = location.pathname.split('/').filter(Boolean)[0] || '';
+    var onPages = /\.github\.io$/.test(location.hostname) && repo;
+    var apk = document.getElementById('apk');
+    var exe = document.getElementById('exe');
+    var ver = document.getElementById('ver');
+    if (!onPages) {
+      apk.classList.add('off'); exe.classList.add('off');
+      ver.textContent = 'GitHub Pages에 올리면 내려받기 버튼이 켜진다';
+      return;
+    }
+    var base = 'https://github.com/' + owner + '/' + repo;
+    apk.href = base + '/releases/latest/download/TrustTomorrow.apk';
+    exe.href = base + '/releases/latest/download/TrustTomorrow-Setup.exe';
+    var r = document.getElementById('repo');
+    r.innerHTML = '<a href="' + base + '">소스 코드와 모든 버전</a>';
+    fetch('https://api.github.com/repos/' + owner + '/' + repo + '/releases/latest')
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (rel) {
+        if (!rel) { ver.textContent = '아직 나온 버전이 없다'; apk.classList.add('off'); exe.classList.add('off'); return; }
+        var d = new Date(rel.published_at);
+        ver.textContent = '최신 버전 ' + rel.tag_name.replace(/^v/, '') + ' (' + d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.)';
+      })
+      .catch(function () { ver.textContent = ''; });
+  })();
+</script>
+</body>
+</html>

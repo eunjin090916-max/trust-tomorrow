@@ -1,0 +1,22 @@
+# 빌드 결과
+android/.gradle/
+android/build/
+android/app/build/
+android/.kotlin/
+windows/**/bin/
+windows/**/obj/
+out/
+dist/
+
+# 기기별 설정
+android/local.properties
+.idea/
+*.iml
+.vs/
+.DS_Store
+
+# 서명 키는 절대 올리지 않는다 (GitHub Secrets에만 둔다)
+android/keystore/
+*.jks
+*.keystore
+signing.properties

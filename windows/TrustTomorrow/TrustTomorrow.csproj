@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>TrustTomorrow</AssemblyName>
+    <RootNamespace>TrustTomorrow</RootNamespace>
+    <Product>믿는다, 내일의 나</Product>
+    <Company>TrustTomorrow</Company>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>none</DebugType>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <!-- 서버 주소, 공개 키, 버전은 shared/app.properties 한 곳에서 읽는다 (폰 앱과 같은 파일) -->
+  <PropertyGroup>
+    <AppPropsText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../shared/app.properties'))</AppPropsText>
+    <AppSupabaseUrl>$([System.Text.RegularExpressions.Regex]::Match($(AppPropsText), `(?&lt;=supabaseUrl=)\S+`))</AppSupabaseUrl>
+    <AppSupabaseKey>$([System.Text.RegularExpressions.Regex]::Match($(AppPropsText), `(?&lt;=supabaseKey=)\S+`))</AppSupabaseKey>
+    <AppFileVersion>$([System.Text.RegularExpressions.Regex]::Match($(AppPropsText), `(?&lt;=version=)[0-9.]+`))</AppFileVersion>
+    <Version Condition="'$(APP_VERSION)' != ''">$(APP_VERSION)</Version>
+    <Version Condition="'$(APP_VERSION)' == ''">$(AppFileVersion)</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="SupabaseUrl" Value="$(AppSupabaseUrl)" />
+    <AssemblyMetadata Include="SupabaseKey" Value="$(AppSupabaseKey)" />
+    <!-- GitHub Actions에서 빌드하면 저장소 이름이 들어가고, 프로그램이 거기서 새 버전을 확인한다 -->
+    <AssemblyMetadata Include="UpdateRepo" Value="$(GITHUB_REPOSITORY)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="8.0.1" />
+  </ItemGroup>
+</Project>
