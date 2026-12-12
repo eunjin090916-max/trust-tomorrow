@@ -36,5 +36,4 @@ dotnet publish windows/TrustTomorrow -c Release -o out   # 리눅스, 맥에서�
 ## 아직 남은 일
 - 실제 Supabase 서버를 거친 폰-PC 왕복 테스트를 아직 하지 않았다 (가짜 서버 테스트와 로컬 DB 규칙 테스트만 통과)
 - 실제 기기 테스트가 필요하다: 삼성 폰의 접근성 차단 동작, 윈도우 서비스 설치와 로그아웃, 설치 창 화면 배치
-- Supabase에서 Confirm email을 꺼야 다른 사람이 가입할 수 있다 (기본 메일은 팀 주소로만 감)
 - 2027년부터 안드로이드 개발자 인증이 전 세계로 확대된다. APK 직접 배포를 계속하려면 Android Developer Console에 개발자와 앱 등록이 필요하다
