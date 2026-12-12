@@ -20,3 +20,4 @@ android/keystore/
 *.jks
 *.keystore
 signing.properties
+github-secrets.txt
