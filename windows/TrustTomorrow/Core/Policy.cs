@@ -34,6 +34,12 @@ public static class Policy
         return h * 60 + min;
     }
 
+    public static string FormatHm(int minutes) => $"{minutes / 60:00}:{minutes % 60:00}";
+
+    public static string? NormalizeHm(string? s) => ParseHm(s) is int m ? FormatHm(m) : null;
+
+    public static string FormatRange((int Start, int End) r) => $"{FormatHm(r.Start)} - {FormatHm(r.End)}";
+
     public static List<Block> ValidBlocks(DaySchedule s) =>
         s.Blocks.Where(b =>
         {
@@ -65,6 +71,61 @@ public static class Policy
                     rule.BudgetMin > 0 ? rule.BudgetMin * 60 - usedSec : null);
             default: return new Decision(Mode.FREE, Reason.NO_BLOCK);
         }
+    }
+
+    /// <summary>그 기기가 처음부터 끝까지 잠기는 시간대(분). 이어진 블록은 하나로 합친다. 사용 시간을 다 써서 잠기는 경우는 넣지 않는다</summary>
+    public static List<(int Start, int End)> LockRanges(DaySchedule s, DeviceKind device)
+    {
+        var list = new List<(int Start, int End)>();
+        foreach (var b in ValidBlocks(s))
+        {
+            var rule = device == DeviceKind.Phone ? b.Phone : b.Pc;
+            if (b.Type != "offline" && !(b.Type == "use" && (rule == null || !rule.Allowed))) continue;
+            int st = ParseHm(b.Start)!.Value, en = ParseHm(b.End)!.Value;
+            if (list.Count > 0 && st <= list[^1].End) list[^1] = (list[^1].Start, Math.Max(list[^1].End, en));
+            else list.Add((st, en));
+        }
+        return list;
+    }
+
+    /// <summary>
+    /// 시간 칸을 드래그해서 고른 범위(분). anchor = 누르기 시작한 시각, current = 지금 마우스가 있는 시각.
+    /// 칸 크기(step)에 맞추고, 이미 있는 블록에 닿으면 그 앞에서 멈춘다. 블록 위에서 시작했으면 null
+    /// </summary>
+    public static (int Start, int End)? SelectRange(DaySchedule s, int anchor, int current, int step)
+    {
+        int lo = 0, hi = 1440;
+        foreach (var b in ValidBlocks(s))
+        {
+            int st = ParseHm(b.Start)!.Value, en = ParseHm(b.End)!.Value;
+            if (anchor >= st && anchor < en) return null;
+            if (en <= anchor) lo = Math.Max(lo, en); else hi = Math.Min(hi, st);
+        }
+        var from = Math.Min(anchor, current) / step * step;
+        var to = (Math.Max(anchor, current) / step + 1) * step;
+        return (Math.Max(from, lo), Math.Min(to, hi));
+    }
+
+    /// <summary>저장 전에 검사. 문제 없으면 null</summary>
+    public static string? Validate(DaySchedule s)
+    {
+        var ids = new HashSet<string>();
+        var ranges = new List<(int Start, int End)>();
+        foreach (var b in s.Blocks)
+        {
+            if (!ids.Add(b.Id)) return "블록 ID가 겹친다";
+            if (!Types.Contains(b.Type)) return $"'{b.Title}' 블록의 종류가 잘못됐다";
+            if (ParseHm(b.Start) is not int st) return $"'{b.Title}' 시작 시각 형식이 잘못됐다 (예: 07:00)";
+            if (ParseHm(b.End) is not int en) return $"'{b.Title}' 끝 시각 형식이 잘못됐다 (예: 08:30)";
+            if (st >= en) return $"'{b.Title}' 끝 시각이 시작보다 늦어야 한다";
+            if (b.Title.Length > 30) return "블록 제목은 30자 이내로";
+            if (b.Type == "use" && new[] { b.Phone, b.Pc }.Any(r => r is { BudgetMin: < 0 or > 1440 })) return $"'{b.Title}' 사용 시간이 잘못됐다";
+            ranges.Add((st, en));
+        }
+        ranges.Sort();
+        for (var i = 1; i < ranges.Count; i++)
+            if (ranges[i].Start < ranges[i - 1].End) return "블록 시간이 겹친다";
+        return null;
     }
 
     public static string Describe(Decision d) => d.Reason switch

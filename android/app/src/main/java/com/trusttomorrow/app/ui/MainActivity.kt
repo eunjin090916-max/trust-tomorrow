@@ -28,7 +28,7 @@ import com.trusttomorrow.app.data.Store
 import com.trusttomorrow.app.guard.GuardService
 import kotlinx.coroutines.delay
 
-enum class Screen { SETUP, HOME, EDITOR, SENTENCES, ESCAPE, PROTECTION }
+enum class Screen { SETUP, HOME, EDITOR, SENTENCES, ESCAPE, PROTECTION, PASSWORD }
 
 val Navy = Color(0xFF1F2A44)
 val Amber = Color(0xFFE8A33D)
@@ -88,5 +88,6 @@ fun AppRoot() {
         Screen.SENTENCES -> SentencesScreen(go)
         Screen.ESCAPE -> EscapeScreen(tick, go)
         Screen.PROTECTION -> ProtectionScreen(tick, go)
+        Screen.PASSWORD -> PasswordScreen(go)
     }
 }

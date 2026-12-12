@@ -60,7 +60,7 @@ public sealed class SetupForm : Form
         flow.Controls.Add(L("믿는다, 내일의 나", new Font("Malgun Gothic", 16f, FontStyle.Bold), Color.FromArgb(31, 42, 68)));
         flow.Controls.Add(L($"PC 설치  (버전 {AppInfo.Version})", c: Color.DimGray));
         flow.Controls.Add(L("폰 앱과 같은 계정으로 로그인하면, 폰에서 짠 일정이 이 PC에도 그대로 적용된다. " +
-                               "일정은 폰 앱에서만 짠다.", top: 8));
+                               "일정은 폰과 PC 어느 쪽에서나 짤 수 있다.", top: 8));
 
         if (_installed)
         {

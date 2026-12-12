@@ -11,6 +11,7 @@
     <Compile Include="../TrustTomorrow/Core/Kst.cs" Link="Core/Kst.cs" />
     <Compile Include="../TrustTomorrow/Core/State.cs" Link="Core/State.cs" />
     <Compile Include="../TrustTomorrow/Core/SupabaseClient.cs" Link="Core/SupabaseClient.cs" />
+    <Compile Include="../TrustTomorrow/Core/EditorLink.cs" Link="Core/EditorLink.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

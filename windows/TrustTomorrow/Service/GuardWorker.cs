@@ -8,7 +8,7 @@ namespace TrustTomorrow.Service;
 /// 1분마다 서버에서 일정을 받고, 2초마다 지금 PC를 써도 되는지 판정한다.
 /// 잠금 시간이면 경고 후 로그아웃시키고, 제한 시간이면 사용 시간을 센다.
 /// </summary>
-public sealed class GuardWorker : BackgroundService
+public sealed partial class GuardWorker : BackgroundService
 {
     private const int FirstGraceSec = 60;   // 블록이 시작될 때 저장할 시간
     private const int RepeatGraceSec = 20;  // 같은 블록 중에 다시 로그인했을 때
@@ -35,6 +35,7 @@ public sealed class GuardWorker : BackgroundService
         Log.Write("서비스 시작");
         _cache = JsonFile.Read<CacheData>(Paths.Cache) ?? new CacheData();
         _usage = JsonFile.Read<Dictionary<string, int>>(Paths.Usage) ?? new Dictionary<string, int>();
+        _ = Task.Run(() => EditorPipe.Run(() => _cfg?.TargetUser, HandleEditor, ct), ct);
         while (!ct.IsCancellationRequested)
         {
             try { Tick(ct); }

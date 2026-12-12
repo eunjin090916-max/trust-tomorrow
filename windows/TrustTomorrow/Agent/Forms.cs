@@ -60,6 +60,9 @@ public sealed class StatusForm : Form
 {
     private readonly Label _head;
     private readonly TextBox _body;
+    private readonly Button _edit = new() { Text = "일정 짜기", Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(0, 6, 0, 6) };
+
+    public event Action? EditClicked;
 
     public StatusForm()
     {
@@ -76,8 +79,10 @@ public sealed class StatusForm : Form
         };
         var pad = new Panel { Dock = DockStyle.Fill, Padding = new Padding(12), BackColor = Color.White };
         pad.Controls.Add(_body);
+        _edit.Click += (_, _) => EditClicked?.Invoke();
         Controls.Add(pad);
         Controls.Add(_head);
+        Controls.Add(_edit);
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
@@ -92,6 +97,7 @@ public sealed class StatusForm : Form
 
     public void UpdateStatus(AgentStatus? s, bool isTarget)
     {
+        _edit.Enabled = s is { Configured: true } && isTarget;
         if (s == null)
         {
             _head.Text = "서비스와 연결 안 됨";
@@ -110,10 +116,10 @@ public sealed class StatusForm : Form
         if (s.RemainingSec is int r) lines.Add($"남은 사용 시간: {r / 60}분 {r % 60}초");
         lines.Add($"이번 달 비상탈출: {s.EscapesLeft}회 남음 (폰 앱에서 사용)");
         lines.Add("");
-        if (s.LoginNeeded) lines.Add("로그인이 풀려서 일정을 받아오지 못한다. 저장된 일정은 계속 지켜진다. 설치 파일을 다시 실행해 '계정을 다시 로그인한다'를 체크하고 설치해라.");
+        if (s.LoginNeeded) lines.Add("로그인이 풀려서 일정을 받아오지 못한다. 저장된 일정은 계속 지켜진다. 작업 표시줄의 시계 아이콘을 오른쪽 클릭하고 '다시 로그인'을 눌러라.");
         lines.Add("마지막 동기화: " + (s.LastSyncMs == 0 ? "아직 없음" : DateTimeOffset.FromUnixTimeMilliseconds(s.LastSyncMs).ToLocalTime().ToString("M/d HH:mm")));
         if (s.LastError != null) lines.Add("동기화 문제: " + s.LastError);
-        lines.Add("일정은 전날 23:00에 봉인된다. 내일 일정은 폰 앱에서 짠다.");
+        lines.Add("일정은 전날 23:00에 봉인된다.");
         lines.Add($"버전 {AppInfo.Version}");
         _body.Text = string.Join("\r\n", lines);
     }

@@ -29,5 +29,35 @@
     { "name": "phone 규칙만 있는 블록에서 PC는 잠금", "time": "22:10", "device": "pc", "usedSec": 0, "escaped": null, "mode": "LOCKED", "reason": "NOT_ALLOWED", "remainingSec": null },
     { "name": "24:00 끝 블록의 마지막 분", "time": "23:59", "device": "phone", "usedSec": 0, "escaped": null, "mode": "LOCKED", "reason": "OFFLINE", "remainingSec": null },
     { "name": "알 수 없는 종류는 자유(안전한 쪽)", "time": "12:30", "device": "phone", "usedSec": 0, "escaped": null, "mode": "FREE", "reason": "NO_BLOCK", "remainingSec": null }
+  ],
+  "lockRanges": [
+    { "name": "폰이 잠기는 시간", "device": "phone", "ranges": ["07:00 - 08:00", "19:00 - 21:00", "23:30 - 24:00"] },
+    { "name": "PC가 잠기는 시간", "device": "pc", "ranges": ["07:00 - 08:00", "22:00 - 22:30", "23:30 - 24:00"] }
+  ],
+  "mergedLock": {
+    "schedule": { "date": "2026-12-08", "blocks": [
+      { "id": "m2", "start": "10:00", "end": "11:00", "type": "use", "phone": { "allowed": false }, "pc": { "allowed": true } },
+      { "id": "m1", "start": "09:00", "end": "10:00", "type": "offline" },
+      { "id": "m3", "start": "11:05", "end": "12:00", "type": "offline" }
+    ] },
+    "phone": ["09:00 - 11:00", "11:05 - 12:00"],
+    "pc": ["09:00 - 10:00", "11:05 - 12:00"]
+  },
+  "selections": [
+    { "name": "10분 칸 하나만 누름", "anchor": "09:03", "current": "09:03", "step": 10, "range": "09:00 - 09:10" },
+    { "name": "5분 칸 하나만 누름", "anchor": "09:03", "current": "09:03", "step": 5, "range": "09:00 - 09:05" },
+    { "name": "다음 줄까지 드래그", "anchor": "09:20", "current": "11:15", "step": 10, "range": "09:20 - 11:20" },
+    { "name": "거꾸로 드래그", "anchor": "11:15", "current": "09:20", "step": 5, "range": "09:20 - 11:20" },
+    { "name": "뒤 블록에 닿으면 멈춤", "anchor": "18:00", "current": "20:30", "step": 10, "range": "18:00 - 19:00" },
+    { "name": "앞 블록에 닿으면 멈춤", "anchor": "09:00", "current": "06:00", "step": 10, "range": "08:00 - 09:10" },
+    { "name": "하루의 끝", "anchor": "22:40", "current": "23:29", "step": 10, "range": "22:40 - 23:30" },
+    { "name": "블록 위에서 시작하면 고르지 않음", "anchor": "07:30", "current": "09:00", "step": 10, "range": null }
+  ],
+  "validate": [
+    { "name": "정상", "blocks": [["07:00", "08:00"], ["08:00", "09:00"]], "ok": true },
+    { "name": "겹침", "blocks": [["07:00", "08:00"], ["07:30", "09:00"]], "ok": false },
+    { "name": "끝이 시작보다 빠름", "blocks": [["09:00", "08:00"]], "ok": false },
+    { "name": "없는 시각", "blocks": [["24:30", "25:00"]], "ok": false },
+    { "name": "자정까지", "blocks": [["23:30", "24:00"]], "ok": true }
   ]
 }

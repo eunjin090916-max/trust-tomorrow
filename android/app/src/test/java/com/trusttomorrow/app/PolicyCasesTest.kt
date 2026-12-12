@@ -1,5 +1,6 @@
 package com.trusttomorrow.app
 
+import com.trusttomorrow.app.core.Block
 import com.trusttomorrow.app.core.Codec
 import com.trusttomorrow.app.core.DaySchedule
 import com.trusttomorrow.app.core.DeviceKind
@@ -65,6 +66,40 @@ class PolicyCasesTest {
         assertNotNull(Policy.validate(DaySchedule("x", listOf(schedule.blocks[0].copy(start = "9:00", end = "08:00")))))
         assertEquals("07:05", Policy.normalizeHm("7:05"))
         assertNull(Policy.normalizeHm("24:30"))
+    }
+
+    private fun strings(e: kotlinx.serialization.json.JsonElement) = e.jsonArray.map { it.jsonPrimitive.content }
+
+    @Test
+    fun sharedLockRanges() {
+        for (c in root["lockRanges"]!!.jsonArray.map { it.jsonObject }) {
+            val device = if (c["device"]!!.jsonPrimitive.content == "pc") DeviceKind.PC else DeviceKind.PHONE
+            assertEquals(c["name"]!!.jsonPrimitive.content, strings(c["ranges"]!!), Policy.lockRanges(schedule, device).map(Policy::formatRange))
+        }
+        val m = root["mergedLock"]!!.jsonObject
+        val s = Codec.json.decodeFromJsonElement(DaySchedule.serializer(), m["schedule"]!!)
+        assertEquals(strings(m["phone"]!!), Policy.lockRanges(s, DeviceKind.PHONE).map(Policy::formatRange))
+        assertEquals(strings(m["pc"]!!), Policy.lockRanges(s, DeviceKind.PC).map(Policy::formatRange))
+    }
+
+    @Test
+    fun sharedSelections() {
+        for (c in root["selections"]!!.jsonArray.map { it.jsonObject }) {
+            fun hm(k: String) = Policy.parseHm(c[k]!!.jsonPrimitive.content)!!
+            val r = Policy.selectRange(schedule, hm("anchor"), hm("current"), c["step"]!!.jsonPrimitive.int)
+            assertEquals(c["name"]!!.jsonPrimitive.content, c["range"]!!.jsonPrimitive.contentOrNull, r?.let(Policy::formatRange))
+        }
+    }
+
+    @Test
+    fun sharedValidate() {
+        for (c in root["validate"]!!.jsonArray.map { it.jsonObject }) {
+            val blocks = c["blocks"]!!.jsonArray.mapIndexed { i, b ->
+                val (st, en) = strings(b)
+                Block(id = "v$i", start = st, end = en, type = "offline")
+            }
+            assertEquals(c["name"]!!.jsonPrimitive.content, c["ok"]!!.jsonPrimitive.content == "true", Policy.validate(DaySchedule("x", blocks)) == null)
+        }
     }
 
     @Test
