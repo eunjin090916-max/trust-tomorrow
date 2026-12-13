@@ -8,6 +8,8 @@
 - `supabase/setup.sql`: 테이블(days, escapes, settings), RLS, 봉인 함수 `seal_time`, 비상탈출 함수 `use_escape`
 - `shared/app.properties`: 서버 주소, publishable 키, 버전. 폰(gradle)과 PC(MSBuild)가 같이 읽는다
 - `shared/policy_cases.json`: 판정 규칙 공용 테스트 사례. 폰과 PC 테스트가 둘 다 이 파일로 검사한다
+- PC 일정 편집: 편집 창(일반 권한)은 로그인 정보가 없다. `Core/EditorLink.cs`(이름 있는 파이프)로 서비스에 부탁하고, 서비스가 봉인과 형식을 다시 검사한 뒤 서버에 저장한다
+- 시간표 칸: 한 시간이 한 줄. 폰은 10분 6칸(`ui/TimeGrid.kt`), PC는 5분 12칸(`Agent/TimeGrid.cs`)
 - `docs/index.html`: GitHub Pages 다운로드 페이지
 - `.github/workflows/release.yml`: 릴리스 발행 시 APK, Setup.exe를 빌드해 첨부
 
@@ -16,6 +18,7 @@
 - 시간은 한국 시간(UTC+9) 고정. D일 일정의 봉인 = 전날 23:00 KST. 봉인 판정은 서버(DB now())가 한다
 - 기기 시계 대신 서버 응답의 Date 헤더로 보정한 TrustedClock을 쓴다
 - Supabase refresh 토큰은 쓸 때마다 바뀐다. 새 토큰은 다른 일보다 먼저 저장한다 (안 그러면 로그아웃됨)
+- 비밀번호를 바꾸면 Supabase가 다른 기기의 로그인을 모두 끊는다. PC의 다시 로그인은 설치할 때 쓴 계정만 받는다 (빈 계정으로 갈아타서 일정을 피하지 못하게)
 - 서버 응답에 일정이 없다고 기기의 사본(오늘 일정)을 지우지 않는다
 - 애매하면 '자유' 쪽으로 판정한다 (데이터가 깨져도 기기가 잠기지 않게)
 - 전화, 긴급 전화, 홈 화면은 어떤 경우에도 막지 않는다

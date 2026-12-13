@@ -29,6 +29,65 @@ public class PolicyTests
         }
     }
 
+    private static List<string> Strings(JsonNode? n) => n!.AsArray().Select(x => x!.GetValue<string>()).ToList();
+
+    [Fact]
+    public void SharedLockRangesMatchAndroid()
+    {
+        var root = JsonNode.Parse(File.ReadAllText(CasesPath()))!;
+        DaySchedule Read(JsonNode n) => JsonSerializer.Deserialize<DaySchedule>(n.ToJsonString(), Codec.Options)!;
+        List<string> Ranges(DaySchedule s, DeviceKind d) => Policy.LockRanges(s, d).Select(Policy.FormatRange).ToList();
+        var schedule = Read(root["schedule"]!);
+        foreach (var c in root["lockRanges"]!.AsArray())
+            Assert.Equal(Strings(c!["ranges"]), Ranges(schedule, c["device"]!.GetValue<string>() == "pc" ? DeviceKind.Pc : DeviceKind.Phone));
+        var m = root["mergedLock"]!;
+        Assert.Equal(Strings(m["phone"]), Ranges(Read(m["schedule"]!), DeviceKind.Phone));
+        Assert.Equal(Strings(m["pc"]), Ranges(Read(m["schedule"]!), DeviceKind.Pc));
+    }
+
+    [Fact]
+    public void SharedSelectionsMatchAndroid()
+    {
+        var root = JsonNode.Parse(File.ReadAllText(CasesPath()))!;
+        var schedule = JsonSerializer.Deserialize<DaySchedule>(root["schedule"]!.ToJsonString(), Codec.Options)!;
+        foreach (var c in root["selections"]!.AsArray())
+        {
+            int Hm(string k) => Policy.ParseHm(c![k]!.GetValue<string>())!.Value;
+            var r = Policy.SelectRange(schedule, Hm("anchor"), Hm("current"), c!["step"]!.GetValue<int>());
+            Assert.True(c["range"]?.GetValue<string>() == (r is { } v ? Policy.FormatRange(v) : null), c["name"]!.GetValue<string>());
+        }
+    }
+
+    [Fact]
+    public void SharedValidateMatchesAndroid()
+    {
+        var root = JsonNode.Parse(File.ReadAllText(CasesPath()))!;
+        foreach (var c in root["validate"]!.AsArray())
+        {
+            var s = new DaySchedule { Date = "2026-12-08" };
+            foreach (var b in c!["blocks"]!.AsArray())
+                s.Blocks.Add(new Block { Id = $"v{s.Blocks.Count}", Start = Strings(b)[0], End = Strings(b)[1], Type = "offline" });
+            Assert.True(c["ok"]!.GetValue<bool>() == (Policy.Validate(s) == null), c["name"]!.GetValue<string>());
+        }
+    }
+
+    [Fact]
+    public void SaveIsRefusedAfterSealAndForBadInput()
+    {
+        var now = new DateTimeOffset(2026, 12, 7, 22, 59, 59, TimeSpan.FromHours(9));
+        DaySchedule Day(string date) => new() { Date = date, Blocks = { new Block { Id = "a", Start = "07:00", End = "08:00", Type = "offline" } } };
+        Assert.Null(EditorLink.CheckSave(Day("2026-12-08"), now));
+        Assert.Null(EditorLink.CheckSave(Day("2026-12-14"), now));
+        Assert.NotNull(EditorLink.CheckSave(Day("2026-12-08"), now.AddSeconds(1)));   // 23:00 정각부터 봉인
+        Assert.NotNull(EditorLink.CheckSave(Day("2026-12-07"), now));                 // 오늘
+        Assert.NotNull(EditorLink.CheckSave(Day("2026-12-15"), now));                 // 8일 뒤
+        Assert.NotNull(EditorLink.CheckSave(Day("2026-12-8&x=1"), now));
+        Assert.NotNull(EditorLink.CheckSave(null, now));
+        var bad = Day("2026-12-08");
+        bad.Blocks[0].End = "06:00";
+        Assert.NotNull(EditorLink.CheckSave(bad, now));
+    }
+
     [Fact]
     public void SealIsPreviousDay2300Kst()
     {

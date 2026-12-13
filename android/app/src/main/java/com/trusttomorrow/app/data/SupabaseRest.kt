@@ -118,6 +118,11 @@ class SupabaseRest(
             ?: throw ApiError(500, "no_session", null, "")
     }
 
+    /** 비밀번호 바꾸기. 서버는 이 토큰의 로그인만 남기고 다른 기기의 로그인을 모두 끊는다 */
+    fun updatePassword(token: String, current: String, new: String) {
+        call("PUT", "/auth/v1/user", buildJsonObject { put("password", new); put("current_password", current) }.toString(), token)
+    }
+
     // ---------- 데이터 ----------
     /** GET /rest/v1/{table}?{query} */
     fun select(token: String, table: String, query: String): JsonArray =
@@ -142,6 +147,7 @@ class SupabaseRest(
                         "이메일이나 비밀번호가 틀렸다"
                     e.code == "email_not_confirmed" -> "가입 확인 메일의 링크를 먼저 눌러야 한다"
                     e.code == "user_already_exists" || e.code == "email_exists" -> "이미 가입된 이메일이다. 로그인을 눌러라"
+                    e.code == "same_password" -> "새 비밀번호가 지금 비밀번호와 같다"
                     e.code == "weak_password" -> "비밀번호가 너무 약하다. 6자 이상으로 해라"
                     e.code == "email_address_invalid" || e.code == "validation_failed" -> "이메일 형식이 잘못됐다"
                     e.code == "signup_disabled" -> "지금은 새 가입을 받지 않는다"

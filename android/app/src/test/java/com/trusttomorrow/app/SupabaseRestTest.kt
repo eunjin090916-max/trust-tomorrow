@@ -2,6 +2,7 @@ package com.trusttomorrow.app
 
 import com.trusttomorrow.app.data.ApiError
 import com.trusttomorrow.app.data.SupabaseRest
+import com.trusttomorrow.app.data.Sync
 import com.trusttomorrow.app.data.Updates
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -50,6 +51,10 @@ class SupabaseRestTest {
                     if (!usedRefresh.add(rt)) r(400, """{"code":400,"error_code":"refresh_token_already_used","msg":"Invalid Refresh Token: Already Used"}""")
                     else r(200, session(rt + "x"))
                 }
+                path == "/auth/v1/user" ->
+                    if (auth != "Bearer at-rt1") r(401, """{"code":401,"error_code":"no_authorization","msg":"This endpoint requires a Bearer token"}""")
+                    else if (body.contains("\"password\":\"right-pass\"")) r(422, """{"code":422,"error_code":"same_password","msg":"New password should be different from the old password."}""")
+                    else r(200, """{"id":"u1"}""")
                 auth == null || !auth.startsWith("Bearer at-") -> r(401, """{"code":"PGRST301","message":"JWT expired"}""")
                 path.startsWith("/rest/v1/days?select=") -> r(200, """[{"date":"2026-12-10","schedule":"{\"date\":\"2026-12-10\",\"blocks\":[]}"}]""")
                 path == "/rest/v1/days?on_conflict=user_id,date" ->
@@ -85,6 +90,25 @@ class SupabaseRestTest {
         assertTrue(e is ApiError)
         assertEquals("invalid_credentials", (e as ApiError).code)
         assertEquals("이메일이나 비밀번호가 틀렸다", SupabaseRest.friendly(e))
+    }
+
+    @Test
+    fun changePasswordUsesFreshLogin() {
+        val s = api.signIn("me@test.com", "right-pass")
+        api.updatePassword(s.accessToken, "right-pass", "new-pass")
+        assertTrue(seen.last(), seen.last().startsWith("PUT /auth/v1/user | Bearer at-rt1"))
+        assertTrue(seen.last(), seen.last().contains("\"password\":\"new-pass\""))
+        val e = runCatching { api.updatePassword(s.accessToken, "right-pass", "right-pass") }.exceptionOrNull() as ApiError
+        assertEquals("새 비밀번호가 지금 비밀번호와 같다", SupabaseRest.friendly(e))
+    }
+
+    @Test
+    fun newPasswordCheck() {
+        assertNull(Sync.checkNewPassword("old-pass", "new-pass", "new-pass"))
+        assertEquals("새 비밀번호는 6자 이상으로 해라", Sync.checkNewPassword("old-pass", "12345", "12345"))
+        assertEquals("새 비밀번호 두 칸이 서로 다르다", Sync.checkNewPassword("old-pass", "new-pass", "new-pasz"))
+        assertEquals("새 비밀번호가 지금 비밀번호와 같다", Sync.checkNewPassword("old-pass", "old-pass", "old-pass"))
+        assertEquals("새 비밀번호가 너무 길다", Sync.checkNewPassword("old-pass", "가".repeat(25), "가".repeat(25)))
     }
 
     @Test

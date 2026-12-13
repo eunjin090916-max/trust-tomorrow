@@ -22,6 +22,9 @@ import java.time.LocalDate
 object Sync {
     private val lock = Mutex()
 
+    /** 며칠 뒤 일정까지 미리 짤 수 있는지 */
+    private const val EDIT_DAYS = 7L
+
     /** 테스트에서만 바꾼다 */
     var serverUrl: String = BuildConfig.SUPABASE_URL
     var serverKey: String = BuildConfig.SUPABASE_KEY
@@ -51,6 +54,39 @@ object Sync {
                 }
             }
         }
+
+    /** 새 비밀번호 검사. 문제 없으면 null */
+    fun checkNewPassword(current: String, new1: String, new2: String): String? = when {
+        new1.length < 6 -> "새 비밀번호는 6자 이상으로 해라"
+        new1.toByteArray().size > 72 -> "새 비밀번호가 너무 길다"
+        new1 != new2 -> "새 비밀번호 두 칸이 서로 다르다"
+        new1 == current -> "새 비밀번호가 지금 비밀번호와 같다"
+        else -> null
+    }
+
+    /**
+     * 비밀번호 바꾸기. 지금 비밀번호로 새로 로그인해서 본인인지 확인한 뒤 바꾼다.
+     * 바꾸는 순간 옛 로그인이 모두 끊기므로, 새 로그인을 먼저 저장해 둔다.
+     */
+    suspend fun changePassword(ctx: Context, current: String, new: String): Result<Unit> = withContext(Dispatchers.IO) {
+        lock.withLock {
+            runCatching {
+                val store = Store(ctx)
+                val cfg = store.config ?: throw IllegalStateException("계정 연결이 필요하다")
+                val api = api(ctx)
+                val s = try {
+                    api.signIn(cfg.email, current)
+                } catch (e: ApiError) {
+                    throw if (e.code == "invalid_credentials") IllegalStateException("지금 비밀번호가 틀렸다") else e
+                }
+                store.config = cfg.copy(uid = s.uid, refreshToken = s.refreshToken)
+                store.idToken = s.accessToken
+                store.idTokenExpMs = s.expiresAtMs
+                store.needsLogin = false
+                api.updatePassword(s.accessToken, current, new)
+            }.recoverCatching { throw IllegalStateException(SupabaseRest.friendly(it)) }
+        }
+    }
 
     /** 유효한 접속 토큰. 갱신하면 새 refresh 토큰을 다른 일보다 먼저 저장한다 */
     private fun token(ctx: Context, store: Store, cfg: Config): String {
@@ -120,11 +156,11 @@ object Sync {
                         }
                     }
 
-                    // 2. 오늘, 내일 일정 받기. 서버에 없다고 기기 사본을 지우지는 않는다(봉인된 일정 보호)
+                    // 2. 오늘부터 7일 뒤까지 받기 (PC에서 고친 일정도 편집기에 보이게). 서버에 없다고 기기 사본을 지우지는 않는다(봉인된 일정 보호)
                     val today = Kst.date(TrustedClock.now(ctx))
                     val todayStr = today.toString()
-                    val tomorrowStr = today.plusDays(1).toString()
-                    val rows = api.select(tok, "days", "select=date,schedule&date=in.($todayStr,$tomorrowStr)")
+                    val lastStr = today.plusDays(EDIT_DAYS).toString()
+                    val rows = api.select(tok, "days", "select=date,schedule&date=gte.$todayStr&date=lte.$lastStr")
                     for (r in rows) {
                         val o = r.jsonObject
                         val d = str(o, "date") ?: continue
@@ -183,7 +219,7 @@ object Sync {
 
     fun editableDates(ctx: Context): List<String> {
         val today = Kst.date(TrustedClock.now(ctx))
-        return (1L..7L).map { today.plusDays(it).toString() }
+        return (1L..EDIT_DAYS).map { today.plusDays(it).toString() }
     }
 
     fun parseDate(s: String): LocalDate = LocalDate.parse(s)

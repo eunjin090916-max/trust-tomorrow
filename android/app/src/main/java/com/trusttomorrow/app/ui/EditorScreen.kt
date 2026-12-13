@@ -3,6 +3,8 @@ package com.trusttomorrow.app.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -40,7 +43,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.trusttomorrow.app.core.Block
 import com.trusttomorrow.app.core.DaySchedule
 import com.trusttomorrow.app.core.DeviceRule
@@ -52,6 +58,7 @@ import com.trusttomorrow.app.guard.AppInfo
 import com.trusttomorrow.app.guard.Guard
 import com.trusttomorrow.app.guard.GuardService
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -66,19 +73,33 @@ fun EditorScreen(go: (Screen) -> Unit) {
     var editing by remember { mutableStateOf<Block?>(null) }
     var adding by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf<String?>(null) }
+    var picked by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var dragging by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var saved by remember { mutableStateOf<DaySchedule?>(null) }
     val editable = Sync.isEditable(ctx, date)
 
+    LaunchedEffect(Unit) { GuardService.requestSync(ctx) }
     LaunchedEffect(date) {
-        val s = store.pending(date) ?: store.day(date)
-        hasDoc = s != null
-        blocks.clear()
-        s?.let { blocks.addAll(Policy.validBlocks(it)) }
-        dirty = false
         msg = null
+        dirty = false
+        while (true) {
+            // PC에서 고친 일정이 동기화되면, 여기서 고치는 중이 아닐 때만 따라간다
+            if (!dirty && !adding && editing == null) {
+                val s = store.pending(date) ?: store.day(date)
+                val new = s?.let { Policy.validBlocks(it) }.orEmpty()
+                hasDoc = s != null
+                if (new != blocks.toList()) {
+                    blocks.clear()
+                    blocks.addAll(new)
+                }
+            }
+            delay(1000)
+        }
     }
 
     fun save() {
-        val s = DaySchedule(date, blocks.sortedBy { Policy.parseHm(it.start) })
+        blocks.sortBy { Policy.parseHm(it.start) }
+        val s = DaySchedule(date, blocks.toList())
         val err = Policy.validate(s)
         if (err != null) {
             msg = err
@@ -91,7 +112,8 @@ fun EditorScreen(go: (Screen) -> Unit) {
         store.putPending(date, s)
         hasDoc = true
         dirty = false
-        msg = "저장했다. 전날 23:00 전에 인터넷에 연결돼 있어야 확정된다."
+        msg = "저장했다"
+        saved = s
         GuardService.requestSync(ctx)
     }
 
@@ -107,40 +129,49 @@ fun EditorScreen(go: (Screen) -> Unit) {
                 )
             }
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            SectionCard {
-                Text("${dateLabel(date)} 일정", fontWeight = FontWeight.Bold)
-                when {
-                    !editable -> Hint("봉인됐다. 이 날 일정은 더 이상 바꿀 수 없다.")
-                    !hasDoc -> Hint("아직 안 정했다. 안 정하면 가장 최근에 봉인된 일정이 그대로 반복된다. 블록 없이 저장하면 일정 없는 자유로운 날이 된다.")
-                    else -> Hint("전날 23:00에 봉인된다. 그 전까지는 고칠 수 있다.")
-                }
-                if (editable) {
-                    TextButton(onClick = {
-                        val today = Guard.now(ctx).date
-                        val src = store.effective(today)
-                        blocks.clear()
-                        src?.let { s -> blocks.addAll(Policy.validBlocks(s).map { it.copy(id = newId()) }) }
-                        dirty = true
-                    }) { Text("오늘 일정 불러오기") }
-                }
-            }
-            blocks.sortedBy { Policy.parseHm(it.start) }.forEach { b ->
-                SectionCard {
-                    Text(blockSummary(b))
-                    if (editable) Row {
-                        TextButton(onClick = { editing = b }) { Text("수정") }
-                        TextButton(onClick = { blocks.remove(b); dirty = true }) { Text("삭제") }
+        val day = DaySchedule(date, blocks.toList())
+        // 높이를 고정해서, 드래그하는 동안 글이 바뀌어도 시간표가 움직이지 않게 한다
+        Box(Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+            val d = dragging
+            val locks = lockLines(day)
+            when {
+                d != null -> Text("${Policy.formatRange(d)}  (${durationLabel(d.second - d.first)})", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Navy)
+                msg != null -> Text(msg!!, color = if (msg!!.startsWith("저장")) FreeGreen else LockRed, fontWeight = FontWeight.SemiBold)
+                locks.isNotEmpty() -> Column {
+                    locks.forEach { (who, r) ->
+                        Text("$who 잠금  ${r.joinToString(", ")}", fontSize = 13.sp, lineHeight = 18.sp, color = LockRed,
+                            fontWeight = FontWeight.SemiBold, maxLines = if (locks.size == 1) 2 else 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
+                !editable -> Hint("봉인됐다. 이 날 일정은 더 이상 바꿀 수 없다.")
+                !hasDoc && blocks.isEmpty() -> Hint("빈 칸을 드래그해 시간을 고른다. 저장하지 않으면 최근 일정이 반복된다.")
+                else -> Hint("빈 칸을 드래그하면 추가, 색칠된 칸을 누르면 수정이다.")
             }
-            msg?.let { Text(it, Modifier.padding(16.dp), color = if (it.startsWith("저장")) FreeGreen else LockRed) }
-            Spacer(Modifier.height(12.dp))
+        }
+        BoxWithConstraints(Modifier.weight(1f)) {
+            // 하루가 한 화면에 들어오게 맞춘다. 아주 작은 화면에서만 스크롤이 생긴다
+            val rowH = ((maxHeight - GRID_HEADER_H) / 24).coerceIn(17.dp, 40.dp)
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                TimeGrid(
+                    schedule = day, editable = editable, rowHeight = rowH,
+                    onPreview = { dragging = it; if (it != null) msg = null },
+                    onSelect = { picked = it; adding = true },
+                    onBlock = { editing = it },
+                )
+            }
         }
         if (editable) {
-            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { adding = true }, modifier = Modifier.weight(1f)) { Text("블록 추가") }
-                Button(onClick = { save() }, modifier = Modifier.weight(1f), enabled = dirty || !hasDoc) { Text("저장") }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = {
+                    val src = store.effective(Guard.now(ctx).date)
+                    blocks.clear()
+                    src?.let { s -> blocks.addAll(Policy.validBlocks(s).map { it.copy(id = newId()) }) }
+                    dirty = true
+                    msg = null
+                }) { Text("오늘 일정 복사") }
+                TextButton(onClick = { picked = null; adding = true }) { Text("직접 추가") }
+                Spacer(Modifier.weight(1f))
+                Button(onClick = { save() }, enabled = dirty || !hasDoc) { Text("저장") }
             }
         }
     }
@@ -148,23 +179,62 @@ fun EditorScreen(go: (Screen) -> Unit) {
     if (adding || editing != null) {
         BlockDialog(
             initial = editing,
+            range = picked,
             onDismiss = { adding = false; editing = null },
+            onDelete = { editing?.let { blocks.remove(it) }; dirty = true; editing = null },
             onSave = { nb ->
                 editing?.let { old -> blocks.remove(old) }
                 blocks.add(nb)
                 dirty = true
+                msg = null
                 adding = false
                 editing = null
             },
         )
     }
+
+    saved?.let { s ->
+        AlertDialog(
+            onDismissRequest = { saved = null },
+            title = { Text("${dateLabel(s.date)} 잠금 시간") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val lines = lockLines(s)
+                    if (lines.isEmpty()) Text("잠기는 시간이 없다")
+                    lines.forEach { (who, ranges) ->
+                        Text(who, fontWeight = FontWeight.SemiBold)
+                        ranges.forEach { Text(it, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = LockRed) }
+                    }
+                    Hint("저장했다. 전날 23:00 전에 인터넷에 연결돼 있어야 확정된다. 그 전까지는 고칠 수 있다.")
+                }
+            },
+            confirmButton = { TextButton(onClick = { saved = null }) { Text("확인") } },
+        )
+    }
+}
+
+/** 시각 하나를 −/+ 단추로 10분씩 옮기거나 직접 쓴다 */
+@Composable
+private fun TimeField(label: String, value: String, onChange: (String) -> Unit) {
+    fun move(dir: Int) {
+        val m = Policy.parseHm(value) ?: return
+        val next = if (dir > 0) (m / GRID_STEP + 1) * GRID_STEP else (m - 1).coerceAtLeast(0) / GRID_STEP * GRID_STEP
+        onChange(Policy.formatHm(next.coerceIn(0, 1440)))
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, Modifier.width(36.dp))
+        TextButton(onClick = { move(-1) }) { Text("−", fontSize = 22.sp) }
+        OutlinedTextField(value, onChange, singleLine = true, modifier = Modifier.width(92.dp),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        TextButton(onClick = { move(1) }) { Text("+", fontSize = 22.sp) }
+    }
 }
 
 @Composable
-fun BlockDialog(initial: Block?, onDismiss: () -> Unit, onSave: (Block) -> Unit) {
+fun BlockDialog(initial: Block?, range: Pair<Int, Int>?, onDismiss: () -> Unit, onDelete: () -> Unit, onSave: (Block) -> Unit) {
     var title by remember { mutableStateOf(initial?.title ?: "") }
-    var start by remember { mutableStateOf(initial?.start ?: "") }
-    var end by remember { mutableStateOf(initial?.end ?: "") }
+    var start by remember { mutableStateOf(initial?.start ?: Policy.formatHm(range?.first ?: 540)) }
+    var end by remember { mutableStateOf(initial?.end ?: Policy.formatHm(range?.second ?: 600)) }
     var type by remember { mutableStateOf(initial?.type ?: "offline") }
     var phoneOn by remember { mutableStateOf(initial?.phone?.allowed ?: false) }
     var phoneMin by remember { mutableStateOf((initial?.phone?.budgetMin ?: 0).toString()) }
@@ -180,14 +250,9 @@ fun BlockDialog(initial: Block?, onDismiss: () -> Unit, onSave: (Block) -> Unit)
         title = { Text(if (initial == null) "블록 추가" else "블록 수정") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedTextField(title, { title = it.take(30) }, label = { Text("제목 (예: 수학 숙제)") }, singleLine = true)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(start, { start = it }, label = { Text("시작 07:00") }, singleLine = true, modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    OutlinedTextField(end, { end = it }, label = { Text("끝 08:30") }, singleLine = true, modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                }
-                Hint("자정까지는 24:00으로 쓴다")
+                TimeField("시작", start) { start = it }
+                TimeField("끝", end) { end = it }
+                OutlinedTextField(title, { title = it.take(30) }, label = { Text("제목 (안 써도 된다)") }, singleLine = true)
                 listOf("offline" to "기기 없이 (폰, PC 모두 잠금)", "use" to "정해서 사용 (기기, 시간, 앱 지정)", "rest" to "쉬는 시간 (자유)").forEach { (v, l) ->
                     Row(Modifier.fillMaxWidth().selectable(selected = type == v, onClick = { type = v }), verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = type == v, onClick = { type = v })
@@ -241,7 +306,12 @@ fun BlockDialog(initial: Block?, onDismiss: () -> Unit, onSave: (Block) -> Unit)
                 onSave(b)
             }) { Text("확인") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("취소") } },
+        dismissButton = {
+            Row {
+                if (initial != null) TextButton(onClick = onDelete) { Text("삭제", color = LockRed) }
+                TextButton(onClick = onDismiss) { Text("취소") }
+            }
+        },
     )
 
     if (picking) AppPicker(phoneApps, onDone = { phoneApps = it; picking = false })

@@ -190,6 +190,14 @@ public sealed class SupabaseClient
         }
     }
 
+    /// <summary>refresh 토큰으로 새 로그인을 받고, 서버가 알려준 사용자 ID를 돌려준다</summary>
+    public async Task<string> Renew(CancellationToken ct = default)
+    {
+        _access = null;
+        await Token(ct).ConfigureAwait(false);
+        return Uid!;
+    }
+
     /// <summary>토큰이 서버에서 먼저 만료된 경우 한 번만 새로 받아 다시 시도</summary>
     private async Task<string> WithToken(Func<string, Task<string>> call, CancellationToken ct)
     {
@@ -225,7 +233,7 @@ public sealed class SupabaseClient
         ApiException { Code: "email_address_invalid" or "validation_failed" } => "이메일 형식이 잘못됐다",
         ApiException { Code: "signup_disabled" } => "지금은 새 가입을 받지 않는다",
         ApiException a when a.Status == 429 || (a.Code?.StartsWith("over_") ?? false) => "요청이 너무 많다. 잠시 뒤에 다시 해라",
-        ApiException a when a.IsSessionDead => "로그인이 풀렸다. 설치 파일을 다시 실행해 로그인해라",
+        ApiException a when a.IsSessionDead => "로그인이 풀렸다. 다시 로그인해라",
         ApiException a when a.IsDenied => "서버가 거절했다 (권한 없음)",
         ApiException a when a.Status >= 500 => $"서버에 문제가 있다 ({a.Status}). 잠시 뒤에 다시 해라",
         ApiException a => $"요청이 거절됐다 ({a.Status} {a.Code})",

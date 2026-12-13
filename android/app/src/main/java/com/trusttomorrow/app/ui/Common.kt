@@ -20,6 +20,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.trusttomorrow.app.core.Block
+import com.trusttomorrow.app.core.DaySchedule
+import com.trusttomorrow.app.core.DeviceKind
+import com.trusttomorrow.app.core.Policy
 import java.time.LocalDate
 
 @Composable
@@ -61,6 +64,17 @@ fun blockSummary(b: Block): String {
         else "$name " + (if (r.budgetMin > 0) "${r.budgetMin}분" else "블록 내내") +
             (if (r.apps.isNotEmpty()) ", 앱 ${r.apps.size}개만" else "")
     return head + "\n" + rule("폰", b.phone) + " / " + rule("PC", b.pc)
+}
+
+fun durationLabel(min: Int): String =
+    listOfNotNull("${min / 60}시간".takeIf { min >= 60 }, "${min % 60}분".takeIf { min % 60 != 0 }).joinToString(" ")
+
+/** 기기별로 잠기는 시간. 폰과 PC가 같으면 한 줄로 합친다. 예: "폰, PC" to ["07:00 - 08:00"] */
+fun lockLines(s: DaySchedule): List<Pair<String, List<String>>> {
+    val phone = Policy.lockRanges(s, DeviceKind.PHONE).map(Policy::formatRange)
+    val pc = Policy.lockRanges(s, DeviceKind.PC).map(Policy::formatRange)
+    val lines = if (phone == pc) listOf("폰, PC" to phone) else listOf("폰" to phone, "PC" to pc)
+    return lines.filter { it.second.isNotEmpty() }
 }
 
 private val DOW = arrayOf("월", "화", "수", "목", "금", "토", "일")

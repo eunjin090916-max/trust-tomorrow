@@ -182,6 +182,7 @@ fun HomeScreen(tick: Int, go: (Screen) -> Unit) {
                 Text("비상탈출 (이번 달 ${Sync.escapesLeft(ctx)}회 남음)")
             }
             OutlinedButton(onClick = { go(Screen.PROTECTION) }, modifier = Modifier.fillMaxWidth()) { Text("보호 설정") }
+            OutlinedButton(onClick = { go(Screen.PASSWORD) }, modifier = Modifier.fillMaxWidth()) { Text("비밀번호 바꾸기") }
         }
         val fmt = SimpleDateFormat("M/d HH:mm", Locale.KOREA)
         Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {

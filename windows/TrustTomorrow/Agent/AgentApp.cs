@@ -56,7 +56,7 @@ public static class AgentApp
     public static string Summary(AgentStatus s)
     {
         if (!s.Configured) return "내일의 나: 설정 필요";
-        if (s.LoginNeeded && s.Mode == "FREE") return "로그인이 풀렸다 (설치 파일을 다시 실행)";
+        if (s.LoginNeeded && s.Mode == "FREE") return "로그인이 풀렸다 (다시 로그인 필요)";
         var title = string.IsNullOrEmpty(s.BlockTitle) ? s.Describe : s.BlockTitle;
         return s.Mode switch
         {
@@ -76,6 +76,8 @@ public sealed class AgentContext : ApplicationContext
     private readonly AppEnforcer _enforcer = new();
     private readonly LockBanner _banner = new();
     private StatusForm? _statusForm;
+    private EditorForm? _editor;
+    private readonly ToolStripMenuItem _loginItem = new("다시 로그인") { Visible = false };
     private AgentStatus? _status;
     private string? _prevMode;
     private string? _warnedBlock;
@@ -92,10 +94,13 @@ public sealed class AgentContext : ApplicationContext
         foreach (var m in new[] { "FREE", "LIMITED", "LOCKED" }) _icons[m] = AgentApp.MakeIcon(AgentApp.ModeColor(m));
         var menu = new ContextMenuStrip { Font = AgentApp.UiFont };
         menu.Items.Add("오늘 일정과 상태", null, (_, _) => ShowStatus());
+        menu.Items.Add("일정 짜기", null, (_, _) => ShowEditor());
+        _loginItem.Click += (_, _) => Relogin();
+        menu.Items.Add(_loginItem);
         _updateItem.Click += (_, _) => OpenUpdate();
         menu.Items.Add(_updateItem);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(new ToolStripMenuItem("일정 편집과 비상탈출은 폰 앱에서") { Enabled = false });
+        menu.Items.Add(new ToolStripMenuItem("비상탈출은 폰 앱에서") { Enabled = false });
         menu.Items.Add(new ToolStripMenuItem($"버전 {AppInfo.Version}") { Enabled = false });
         _tray = new NotifyIcon { Icon = _icons["FREE"], Visible = true, ContextMenuStrip = menu, Text = "내일의 나" };
         _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowStatus(); };
@@ -154,10 +159,28 @@ public sealed class AgentContext : ApplicationContext
 
     private void ShowStatus()
     {
-        if (_statusForm == null || _statusForm.IsDisposed) _statusForm = new StatusForm();
+        if (_statusForm == null || _statusForm.IsDisposed)
+        {
+            _statusForm = new StatusForm();
+            _statusForm.EditClicked += ShowEditor;
+        }
         _statusForm.UpdateStatus(_status, _isTarget);
         _statusForm.Show();
         _statusForm.Activate();
+    }
+
+    private void ShowEditor()
+    {
+        if (_editor == null || _editor.IsDisposed) _editor = new EditorForm(EditorLink.Send);
+        _editor.Show();
+        _editor.Activate();
+    }
+
+    private static async void Relogin()
+    {
+        var email = (await EditorLink.Send(new EditorRequest { Op = "load" })).Email;
+        using var f = new ReloginForm(EditorLink.Send, email) { StartPosition = FormStartPosition.CenterScreen };
+        f.ShowDialog();
     }
 
     private void Refresh()
@@ -170,6 +193,7 @@ public sealed class AgentContext : ApplicationContext
             return;
         }
         _status = s;
+        _loginItem.Visible = _isTarget && s.LoginNeeded;
         if (!_isTarget)
         {
             _tray.Text = "내일의 나: 이 계정은 제한 대상이 아니다";
@@ -215,6 +239,7 @@ public sealed class AgentContext : ApplicationContext
             _tray.Visible = false;
             _tray.Dispose();
             _banner.Dispose();
+            _editor?.Dispose();
         }
         base.Dispose(disposing);
     }

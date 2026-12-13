@@ -81,6 +81,42 @@ object Policy {
         }
     }
 
+    fun formatRange(r: Pair<Int, Int>): String = "${formatHm(r.first)} - ${formatHm(r.second)}"
+
+    /** 그 기기가 처음부터 끝까지 잠기는 시간대(분). 이어진 블록은 하나로 합친다. 사용 시간을 다 써서 잠기는 경우는 넣지 않는다 */
+    fun lockRanges(s: DaySchedule, device: DeviceKind): List<Pair<Int, Int>> {
+        val out = ArrayList<Pair<Int, Int>>()
+        for (b in validBlocks(s)) {
+            val rule = if (device == DeviceKind.PHONE) b.phone else b.pc
+            val locked = b.type == "offline" || (b.type == "use" && (rule == null || !rule.allowed))
+            if (!locked) continue
+            val st = parseHm(b.start)!!
+            val en = parseHm(b.end)!!
+            val last = out.lastOrNull()
+            if (last != null && st <= last.second) out[out.size - 1] = last.first to maxOf(last.second, en)
+            else out.add(st to en)
+        }
+        return out
+    }
+
+    /**
+     * 시간 칸을 드래그해서 고른 범위(분). anchor = 누르기 시작한 시각, current = 지금 손가락이 있는 시각.
+     * 칸 크기(step)에 맞추고, 이미 있는 블록에 닿으면 그 앞에서 멈춘다. 블록 위에서 시작했으면 null
+     */
+    fun selectRange(s: DaySchedule, anchor: Int, current: Int, step: Int): Pair<Int, Int>? {
+        var lo = 0
+        var hi = 1440
+        for (b in validBlocks(s)) {
+            val st = parseHm(b.start)!!
+            val en = parseHm(b.end)!!
+            if (anchor in st until en) return null
+            if (en <= anchor) lo = maxOf(lo, en) else hi = minOf(hi, st)
+        }
+        val from = minOf(anchor, current) / step * step
+        val to = (maxOf(anchor, current) / step + 1) * step
+        return maxOf(from, lo) to minOf(to, hi)
+    }
+
     /** 편집기에서 저장 전에 검사. 문제 없으면 null */
     fun validate(s: DaySchedule): String? {
         val ids = HashSet<String>()
