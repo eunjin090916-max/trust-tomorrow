@@ -44,19 +44,44 @@ object Sync {
                     val api = api(ctx)
                     val s = if (create) api.signUp(email.trim(), password) else api.signIn(email.trim(), password)
                     if (s == null) return@runCatching ConnectResult.CheckEmail
-                    val store = Store(ctx)
-                    store.config = Config(email.trim(), s.uid, s.refreshToken)
-                    store.idToken = s.accessToken
-                    store.idTokenExpMs = s.expiresAtMs
-                    store.needsLogin = false
-                    store.lastError = null
+                    saveLogin(Store(ctx), email.trim(), s)
                     ConnectResult.Done
                 }
             }
         }
 
-    /** 새 비밀번호 검사. 문제 없으면 null */
-    fun checkNewPassword(current: String, new1: String, new2: String): String? = when {
+    private fun saveLogin(store: Store, email: String, s: Session) {
+        store.config = Config(email, s.uid, s.refreshToken)
+        store.idToken = s.accessToken
+        store.idTokenExpMs = s.expiresAtMs
+        store.needsLogin = false
+        store.lastError = null
+    }
+
+    /** 비밀번호 재설정 코드를 메일로 받는다 */
+    suspend fun requestReset(ctx: Context, email: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching { api(ctx).requestRecovery(email.trim()) }
+            .recoverCatching { throw IllegalStateException(SupabaseRest.friendly(it)) }
+    }
+
+    /** 메일로 받은 코드로 로그인한다. 새 비밀번호는 이어서 setPassword로 정한다 */
+    suspend fun verifyReset(ctx: Context, email: String, code: String): Result<Unit> = withContext(Dispatchers.IO) {
+        lock.withLock {
+            runCatching { saveLogin(Store(ctx), email.trim(), api(ctx).verifyRecovery(email.trim(), code)) }
+                .recoverCatching { throw IllegalStateException(SupabaseRest.friendly(it)) }
+        }
+    }
+
+    /** 코드 확인이 끝난 로그인으로 새 비밀번호를 정한다 */
+    suspend fun setPassword(ctx: Context, new: String): Result<Unit> = withContext(Dispatchers.IO) {
+        lock.withLock {
+            runCatching { withToken(ctx, Store(ctx)) { api(ctx).updatePassword(it, null, new) } }
+                .recoverCatching { throw IllegalStateException(SupabaseRest.friendly(it)) }
+        }
+    }
+
+    /** 새 비밀번호 검사. 문제 없으면 null. 지금 비밀번호를 모르면 current는 null */
+    fun checkNewPassword(current: String?, new1: String, new2: String): String? = when {
         new1.length < 6 -> "새 비밀번호는 6자 이상으로 해라"
         new1.toByteArray().size > 72 -> "새 비밀번호가 너무 길다"
         new1 != new2 -> "새 비밀번호 두 칸이 서로 다르다"
@@ -79,10 +104,7 @@ object Sync {
                 } catch (e: ApiError) {
                     throw if (e.code == "invalid_credentials") IllegalStateException("지금 비밀번호가 틀렸다") else e
                 }
-                store.config = cfg.copy(uid = s.uid, refreshToken = s.refreshToken)
-                store.idToken = s.accessToken
-                store.idTokenExpMs = s.expiresAtMs
-                store.needsLogin = false
+                saveLogin(store, cfg.email, s)
                 api.updatePassword(s.accessToken, current, new)
             }.recoverCatching { throw IllegalStateException(SupabaseRest.friendly(it)) }
         }
