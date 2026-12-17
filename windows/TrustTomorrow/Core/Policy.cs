@@ -113,18 +113,18 @@ public static class Policy
         var ranges = new List<(int Start, int End)>();
         foreach (var b in s.Blocks)
         {
-            if (!ids.Add(b.Id)) return "블록 ID가 겹친다";
-            if (!Types.Contains(b.Type)) return $"'{b.Title}' 블록의 종류가 잘못됐다";
-            if (ParseHm(b.Start) is not int st) return $"'{b.Title}' 시작 시각 형식이 잘못됐다 (예: 07:00)";
-            if (ParseHm(b.End) is not int en) return $"'{b.Title}' 끝 시각 형식이 잘못됐다 (예: 08:30)";
-            if (st >= en) return $"'{b.Title}' 끝 시각이 시작보다 늦어야 한다";
-            if (b.Title.Length > 30) return "블록 제목은 30자 이내로";
-            if (b.Type == "use" && new[] { b.Phone, b.Pc }.Any(r => r is { BudgetMin: < 0 or > 1440 })) return $"'{b.Title}' 사용 시간이 잘못됐다";
+            if (!ids.Add(b.Id)) return "블록 ID가 겹쳐요";
+            if (!Types.Contains(b.Type)) return $"'{b.Title}' 블록의 종류가 잘못됐어요";
+            if (ParseHm(b.Start) is not int st) return $"'{b.Title}' 시작 시각 형식이 잘못됐어요 (예: 07:00)";
+            if (ParseHm(b.End) is not int en) return $"'{b.Title}' 끝 시각 형식이 잘못됐어요 (예: 08:30)";
+            if (st >= en) return $"'{b.Title}' 끝 시각이 시작보다 늦어야 해요";
+            if (b.Title.Length > 30) return "블록 제목은 30자 이내로 써 주세요";
+            if (b.Type == "use" && new[] { b.Phone, b.Pc }.Any(r => r is { BudgetMin: < 0 or > 1440 })) return $"'{b.Title}' 사용 시간이 잘못됐어요";
             ranges.Add((st, en));
         }
         ranges.Sort();
         for (var i = 1; i < ranges.Count; i++)
-            if (ranges[i].Start < ranges[i - 1].End) return "블록 시간이 겹친다";
+            if (ranges[i].Start < ranges[i - 1].End) return "블록 시간이 겹쳐요";
         return null;
     }
 
@@ -135,7 +135,7 @@ public static class Policy
         Reason.ESCAPED => "비상탈출로 해제됨",
         Reason.OFFLINE => "기기 없이 하는 시간",
         Reason.NOT_ALLOWED => "PC는 쓰지 않기로 한 시간",
-        Reason.BUDGET_USED => "정한 사용 시간을 다 썼다",
+        Reason.BUDGET_USED => "정한 사용 시간을 다 썼어요",
         Reason.USE => "정한 만큼만 쓰는 시간",
         _ => "",
     };

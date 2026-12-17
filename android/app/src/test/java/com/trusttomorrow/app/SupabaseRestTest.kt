@@ -95,7 +95,7 @@ class SupabaseRestTest {
         val e = runCatching { api.signIn("me@test.com", "wrong") }.exceptionOrNull()
         assertTrue(e is ApiError)
         assertEquals("invalid_credentials", (e as ApiError).code)
-        assertEquals("이메일이나 비밀번호가 틀렸다", SupabaseRest.friendly(e))
+        assertEquals("이메일이나 비밀번호가 틀렸어요", SupabaseRest.friendly(e))
     }
 
     @Test
@@ -105,7 +105,7 @@ class SupabaseRestTest {
         assertTrue(seen.last(), seen.last().startsWith("PUT /auth/v1/user | Bearer at-rt1"))
         assertTrue(seen.last(), seen.last().contains("\"password\":\"new-pass\""))
         val e = runCatching { api.updatePassword(s.accessToken, "right-pass", "right-pass") }.exceptionOrNull() as ApiError
-        assertEquals("새 비밀번호가 지금 비밀번호와 같다", SupabaseRest.friendly(e))
+        assertEquals("새 비밀번호가 지금 비밀번호와 같아요", SupabaseRest.friendly(e))
     }
 
     @Test
@@ -122,7 +122,7 @@ class SupabaseRestTest {
     fun emailCodeErrorsAreFriendly() {
         val wrong = runCatching { api.verifyRecovery("me@test.com", "000000") }.exceptionOrNull() as ApiError
         assertFalse(wrong.isSessionDead)
-        assertTrue(SupabaseRest.friendly(wrong).startsWith("코드가 틀렸거나 시간이 지났다"))
+        assertTrue(SupabaseRest.friendly(wrong).startsWith("코드가 틀렸거나 시간이 지났어요"))
         val noMail = runCatching { api.requestRecovery("stranger@test.com") }.exceptionOrNull() as ApiError
         assertTrue(SupabaseRest.friendly(noMail).contains("메일 발송 서비스"))
     }
@@ -131,10 +131,10 @@ class SupabaseRestTest {
     fun newPasswordCheck() {
         assertNull(Sync.checkNewPassword(null, "new-pass", "new-pass"))
         assertNull(Sync.checkNewPassword("old-pass", "new-pass", "new-pass"))
-        assertEquals("새 비밀번호는 6자 이상으로 해라", Sync.checkNewPassword("old-pass", "12345", "12345"))
-        assertEquals("새 비밀번호 두 칸이 서로 다르다", Sync.checkNewPassword("old-pass", "new-pass", "new-pasz"))
-        assertEquals("새 비밀번호가 지금 비밀번호와 같다", Sync.checkNewPassword("old-pass", "old-pass", "old-pass"))
-        assertEquals("새 비밀번호가 너무 길다", Sync.checkNewPassword("old-pass", "가".repeat(25), "가".repeat(25)))
+        assertEquals("새 비밀번호는 6자 이상으로 해 주세요", Sync.checkNewPassword("old-pass", "12345", "12345"))
+        assertEquals("새 비밀번호 두 칸이 서로 달라요", Sync.checkNewPassword("old-pass", "new-pass", "new-pasz"))
+        assertEquals("새 비밀번호가 지금 비밀번호와 같아요", Sync.checkNewPassword("old-pass", "old-pass", "old-pass"))
+        assertEquals("새 비밀번호가 너무 길어요", Sync.checkNewPassword("old-pass", "가".repeat(25), "가".repeat(25)))
     }
 
     @Test
@@ -174,7 +174,7 @@ class SupabaseRestTest {
         assertEquals("0", (api.rpc("at-rt1", "use_escape", buildJsonObject { put("p_block_id", "b2") }) as JsonPrimitive).content)
         val e = runCatching { api.rpc("at-rt1", "use_escape", buildJsonObject { put("p_block_id", "b3") }) }.exceptionOrNull() as ApiError
         assertEquals("NO_ESCAPES_LEFT", e.msg)
-        assertEquals("이번 달 비상탈출을 다 썼다", SupabaseRest.friendly(e))
+        assertEquals("이번 달 비상탈출을 다 썼어요", SupabaseRest.friendly(e))
     }
 
     @Test

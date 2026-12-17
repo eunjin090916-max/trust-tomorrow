@@ -58,7 +58,7 @@ public sealed class LockTimesForm : StackForm
             Text = EditorForm.LockText(s), AutoSize = true, MinimumSize = new Size(Px(240), 0),
             Font = new Font("Malgun Gothic", 16f, FontStyle.Bold), ForeColor = AgentApp.ModeColor("LOCKED"), Margin = new Padding(0, 0, 0, 12),
         });
-        Stack.Controls.Add(Line("저장했다. 전날 23:00 전까지는 고칠 수 있다.", Color.DimGray));
+        Stack.Controls.Add(Line("저장했어요. 전날 23:00 전까지는 고칠 수 있어요.", Color.DimGray));
         var ok = Btn("확인");
         ok.DialogResult = DialogResult.OK;
         Stack.Controls.Add(Row(ok));
@@ -72,7 +72,7 @@ public sealed class BlockForm : StackForm
     private readonly Block? _old;
     private readonly TextBox _start = new() { TextAlign = HorizontalAlignment.Center };
     private readonly TextBox _end = new() { TextAlign = HorizontalAlignment.Center };
-    private readonly TextBox _title = new() { MaxLength = 30, PlaceholderText = "제목 (안 써도 된다)" };
+    private readonly TextBox _title = new() { MaxLength = 30, PlaceholderText = "제목 (안 써도 돼요)" };
     private readonly RadioButton[] _types;
     private readonly FlowLayoutPanel _use = new() { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(18, 4, 0, 0) };
     private readonly CheckBox _pc = new() { Text = "PC 사용", AutoSize = true };
@@ -81,12 +81,16 @@ public sealed class BlockForm : StackForm
     private readonly NumericUpDown _phoneMin = new() { Maximum = 1440 };
     private readonly TextBox _pcApps = new() { PlaceholderText = "허용 프로그램 (비우면 전부)  예: chrome.exe, hwp.exe" };
     private readonly Label _err;
+    private readonly List<string> _phoneApps;
 
     public Block? Result { get; private set; }
 
-    public BlockForm(Block? old, (int Start, int End)? range) : base(old == null ? "블록 추가" : "블록 수정")
+    /// <param name="recentPc">새 블록이나 PC를 처음 켤 때 미리 넣을 허용 프로그램</param>
+    /// <param name="recentPhone">새 블록이나 폰을 처음 켤 때 넣을 폰 허용 앱 (폰에서 고른 목록)</param>
+    public BlockForm(Block? old, (int Start, int End)? range, List<string> recentPc, List<string> recentPhone) : base(old == null ? "블록 추가" : "블록 수정")
     {
         _old = old;
+        _phoneApps = old?.Phone is { Allowed: true } ph ? ph.Apps : recentPhone;
         _start.Text = old?.Start ?? Policy.FormatHm(range?.Start ?? 540);
         _end.Text = old?.End ?? Policy.FormatHm(range?.End ?? 600);
         _title.Text = old?.Title ?? "";
@@ -108,12 +112,13 @@ public sealed class BlockForm : StackForm
         _pcMin.Value = Math.Clamp(old?.Pc?.BudgetMin ?? 0, 0, 1440);
         _phoneMin.Value = Math.Clamp(old?.Phone?.BudgetMin ?? 0, 0, 1440);
         _pcMin.Width = _phoneMin.Width = Px(64);
-        _pcApps.Text = string.Join(", ", old?.Pc?.Apps ?? new List<string>());
+        _pcApps.Text = string.Join(", ", old?.Pc is { Allowed: true } pcRule ? pcRule.Apps : recentPc);
         _use.Controls.Add(Row(_pc, _pcMin, Line("분 (0 = 블록 내내)")));
         _use.Controls.Add(_pcApps);
         _use.Controls.Add(Row(_phone, _phoneMin, Line("분 (0 = 블록 내내)")));
-        var apps = old?.Phone?.Apps.Count ?? 0;
-        _use.Controls.Add(Line(apps > 0 ? $"폰 허용 앱 {apps}개는 그대로 둔다. 바꾸려면 폰에서 고친다." : "폰에서 허용할 앱은 폰에서 고른다.", Color.DimGray));
+        var apps = _phoneApps.Count;
+        _use.Controls.Add(Line(apps > 0 ? $"폰 허용 앱 {apps}개는 최근에 고른 그대로 둬요. 바꾸려면 폰에서 고쳐 주세요." : "폰에서 허용할 앱은 폰에서 골라요.", Color.DimGray));
+        _use.Controls.Add(Line("허용 목록은 바꾸기 전까지 다른 블록에도 그대로 들어가요.", Color.DimGray));
         _pc.CheckedChanged += (_, _) => UpdateUse();
         _phone.CheckedChanged += (_, _) => UpdateUse();
         Stack.Controls.Add(_use);
@@ -166,8 +171,8 @@ public sealed class BlockForm : StackForm
     {
         var s = Policy.NormalizeHm(_start.Text);
         var e = Policy.NormalizeHm(_end.Text);
-        if (s == null || e == null) { _err.Text = "시각은 07:00 같은 형식으로 쓴다. 자정은 24:00이다"; return; }
-        if (Policy.ParseHm(s) >= Policy.ParseHm(e)) { _err.Text = "끝 시각이 시작보다 늦어야 한다"; return; }
+        if (s == null || e == null) { _err.Text = "시각은 07:00 같은 형식으로 써 주세요. 자정은 24:00이에요"; return; }
+        if (Policy.ParseHm(s) >= Policy.ParseHm(e)) { _err.Text = "끝 시각이 시작보다 늦어야 해요"; return; }
         var use = SelectedType == "use";
         Result = new Block
         {
@@ -180,7 +185,7 @@ public sealed class BlockForm : StackForm
             Phone = !use ? null : new DeviceRule
             {
                 Allowed = _phone.Checked, BudgetMin = (int)_phoneMin.Value,
-                Apps = _phone.Checked ? _old?.Phone?.Apps ?? new List<string>() : new List<string>(),
+                Apps = _phone.Checked ? _phoneApps : new List<string>(),
             },
         };
         DialogResult = DialogResult.OK;
@@ -201,7 +206,7 @@ public sealed class ReloginForm : StackForm
         _send = send;
         _email.Text = email;
         _email.Width = _password.Width = Px(340);
-        Stack.Controls.Add(Line("폰 앱과 같은 계정으로 로그인한다. 비밀번호를 바꿨다면 새 비밀번호를 쓴다. 잊었다면 폰 앱의 '비밀번호 바꾸기'에서 메일로 재설정한다."));
+        Stack.Controls.Add(Line("폰 앱과 같은 계정으로 로그인해요. 비밀번호를 바꿨다면 새 비밀번호를 써 주세요. 잊었다면 폰 앱의 '비밀번호 바꾸기'에서 메일로 재설정해요."));
         Stack.Controls.Add(Line("이메일", top: 8));
         Stack.Controls.Add(_email);
         Stack.Controls.Add(Line("비밀번호", top: 6));
@@ -228,7 +233,7 @@ public sealed class ReloginForm : StackForm
         {
             var s = await new SupabaseClient(AppInfo.SupabaseUrl, AppInfo.SupabaseKey).SignIn(_email.Text.Trim(), _password.Text);
             var r = await _send(new EditorRequest { Op = "relogin", RefreshToken = s.RefreshToken });
-            err = r.Ok ? null : r.Error ?? "로그인하지 못했다";
+            err = r.Ok ? null : r.Error ?? "로그인하지 못했어요";
         }
         catch (Exception e)
         {

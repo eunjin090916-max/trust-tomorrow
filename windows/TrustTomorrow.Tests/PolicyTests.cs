@@ -140,7 +140,7 @@ public class PolicyTests
         Assert.True(new ApiException(401, "PGRST301", "JWT expired", "").IsTokenExpired);
         Assert.False(new ApiException(401, "42501", "", "").IsTokenExpired);
         Assert.True(new ApiException(400, "refresh_token_already_used", "", "").IsSessionDead);
-        Assert.Equal("이메일이나 비밀번호가 틀렸다", SupabaseClient.Friendly(new ApiException(400, "invalid_credentials", "", "")));
+        Assert.Equal("이메일이나 비밀번호가 틀렸어요", SupabaseClient.Friendly(new ApiException(400, "invalid_credentials", "", "")));
     }
 
     [Fact]

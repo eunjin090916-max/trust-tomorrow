@@ -226,18 +226,18 @@ public sealed class SupabaseClient
     /// <summary>오류를 사람 말로</summary>
     public static string Friendly(Exception e) => e switch
     {
-        ApiException { Code: "invalid_credentials" } => "이메일이나 비밀번호가 틀렸다",
-        ApiException { Code: "email_not_confirmed" } => "가입 확인 메일의 링크를 먼저 눌러야 한다",
-        ApiException { Code: "user_already_exists" or "email_exists" } => "이미 가입된 이메일이다. 가입 대신 로그인해라",
-        ApiException { Code: "weak_password" } => "비밀번호가 너무 약하다. 6자 이상으로 해라",
-        ApiException { Code: "email_address_invalid" or "validation_failed" } => "이메일 형식이 잘못됐다",
-        ApiException { Code: "signup_disabled" } => "지금은 새 가입을 받지 않는다",
-        ApiException a when a.Status == 429 || (a.Code?.StartsWith("over_") ?? false) => "요청이 너무 많다. 잠시 뒤에 다시 해라",
-        ApiException a when a.IsSessionDead => "로그인이 풀렸다. 다시 로그인해라",
-        ApiException a when a.IsDenied => "서버가 거절했다 (권한 없음)",
-        ApiException a when a.Status >= 500 => $"서버에 문제가 있다 ({a.Status}). 잠시 뒤에 다시 해라",
-        ApiException a => $"요청이 거절됐다 ({a.Status} {a.Code})",
-        HttpRequestException or TaskCanceledException => "인터넷 연결을 확인해라",
+        ApiException { Code: "invalid_credentials" } => "이메일이나 비밀번호가 틀렸어요",
+        ApiException { Code: "email_not_confirmed" } => "가입 확인 메일의 링크를 먼저 눌러야 해요",
+        ApiException { Code: "user_already_exists" or "email_exists" } => "이미 가입된 이메일이에요. 가입 대신 로그인해 주세요",
+        ApiException { Code: "weak_password" } => "비밀번호가 너무 약해요. 6자 이상으로 해 주세요",
+        ApiException { Code: "email_address_invalid" or "validation_failed" } => "이메일 형식이 잘못됐어요",
+        ApiException { Code: "signup_disabled" } => "지금은 새 가입을 받지 않아요",
+        ApiException a when a.Status == 429 || (a.Code?.StartsWith("over_") ?? false) => "요청이 너무 많아요. 잠시 뒤에 다시 해 주세요",
+        ApiException a when a.IsSessionDead => "로그인이 풀렸어요. 다시 로그인해 주세요",
+        ApiException a when a.IsDenied => "서버가 거절했어요 (권한 없음)",
+        ApiException a when a.Status >= 500 => $"서버에 문제가 있어요 ({a.Status}). 잠시 뒤에 다시 해 주세요",
+        ApiException a => $"요청이 거절됐어요 ({a.Status} {a.Code})",
+        HttpRequestException or TaskCanceledException => "인터넷 연결을 확인해 주세요",
         _ => e.Message,
     };
 }

@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import com.trusttomorrow.app.core.Codec
 import com.trusttomorrow.app.core.DaySchedule
 import com.trusttomorrow.app.core.EscapeRecord
+import com.trusttomorrow.app.core.Policy
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 
@@ -126,6 +127,32 @@ class Store(ctx: Context) {
         set(v) = p.edit().apply {
             if (v == null) remove("sentences_pending") else putString("sentences_pending", Codec.json.encodeToString(listSer, v))
         }.apply()
+
+    // ---- 허용 앱 기억 ----
+    /** 마지막으로 정한 폰 허용 앱. null이면 아직 정한 적이 없다 */
+    var lastPhoneApps: List<String>?
+        get() = p.getString("last_phone_apps", null)?.let { runCatching { Codec.json.decodeFromString(listSer, it) }.getOrNull() }
+        set(v) = p.edit().putString("last_phone_apps", v?.let { Codec.json.encodeToString(listSer, it) }).apply()
+
+    /** 마지막으로 정한 PC 허용 프로그램 */
+    var lastPcApps: List<String>?
+        get() = p.getString("last_pc_apps", null)?.let { runCatching { Codec.json.decodeFromString(listSer, it) }.getOrNull() }
+        set(v) = p.edit().putString("last_pc_apps", v?.let { Codec.json.encodeToString(listSer, it) }).apply()
+
+    /** 새 블록에 미리 넣을 허용 목록: 기억한 목록 > 저장된 일정 중 가장 최근 것 */
+    fun recentApps(pc: Boolean): List<String> {
+        (if (pc) lastPcApps else lastPhoneApps)?.let { return it }
+        val keys = p.all.keys.filter { it.startsWith("day_") || it.startsWith("pending_") }
+            .sortedByDescending { it.substringAfter('_') }
+        for (k in keys) {
+            val s = Codec.decode(p.getString(k, null)) ?: continue
+            for (b in Policy.validBlocks(s).sortedByDescending { Policy.parseHm(it.start) ?: 0 }) {
+                val r = (if (pc) b.pc else b.phone) ?: continue
+                if (b.type == "use" && r.allowed && r.apps.isNotEmpty()) return r.apps
+            }
+        }
+        return emptyList()
+    }
 
     // ---- 업데이트 ----
     var updateCheckedMs: Long

@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">내일의 나</string>
     <string name="accessibility_label">내일의 나 — 일정 지키기</string>
-    <string name="accessibility_desc">어제 정해 둔 일정에 따라, 쓰지 않기로 한 시간에 다른 앱을 가린다. 화면의 내용은 읽지 않고 맨 앞에 뜬 앱 이름만 본다.</string>
-    <string name="admin_desc">보호 중에는 앱을 강제로 끄거나 지울 수 없게 한다.</string>
+    <string name="accessibility_desc">어제 정해 둔 일정에 따라, 쓰지 않기로 한 시간에 다른 앱을 가려요. 화면의 내용은 읽지 않고 맨 앞에 뜬 앱 이름만 봐요.</string>
+    <string name="admin_desc">보호 중에는 앱을 강제로 끄거나 지울 수 없게 해요.</string>
 </resources>

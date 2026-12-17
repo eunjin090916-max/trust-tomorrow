@@ -52,7 +52,7 @@ public sealed partial class GuardWorker : BackgroundService
         LoadConfigIfChanged();
         if (_cfg == null || string.IsNullOrEmpty(_cfg.RefreshToken))
         {
-            JsonFile.Write(Paths.Status, new AgentStatus { Configured = false, Describe = "설정이 없다. 설치 파일을 다시 실행해라." });
+            JsonFile.Write(Paths.Status, new AgentStatus { Configured = false, Describe = "설정이 없어요. 설치 파일을 다시 실행해 주세요." });
             return;
         }
 

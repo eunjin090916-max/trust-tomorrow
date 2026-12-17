@@ -11,12 +11,12 @@ public sealed partial class GuardWorker
     {
         var cfg = _cfg;
         var api = _api;
-        if (cfg == null || api == null) return EditorReply.Fail("설정이 없다. 설치 파일을 다시 실행해라");
+        if (cfg == null || api == null) return EditorReply.Fail("설정이 없어요. 설치 파일을 다시 실행해 주세요");
         EditorReply reply;
         try
         {
             if (r.Op == "relogin") reply = await Relogin(cfg, api, r.RefreshToken, ct);
-            else if (_sessionDead) reply = new EditorReply { LoginNeeded = true, Error = "로그인이 풀렸다. 다시 로그인해라" };
+            else if (_sessionDead) reply = new EditorReply { LoginNeeded = true, Error = "로그인이 풀렸어요. 다시 로그인해 주세요" };
             else if (r.Op == "load") reply = await LoadDays(api, ct);
             else if (r.Op == "save") reply = await SaveDay(cfg, api, r.Schedule, ct);
             else reply = EditorReply.Fail("알 수 없는 부탁");
@@ -26,7 +26,7 @@ public sealed partial class GuardWorker
             // 다시 로그인하려다 실패한 것은 지금 로그인과 상관없다
             if (r.Op != "relogin" && e is ApiException { IsSessionDead: true }) _sessionDead = true;
             Log.Write($"편집 오류({r.Op}): {e.Message}");
-            reply = EditorReply.Fail(e is ApiException { IsDenied: true } ? "이미 봉인됐다 (전날 23:00 마감)" : SupabaseClient.Friendly(e));
+            reply = EditorReply.Fail(e is ApiException { IsDenied: true } ? "이미 봉인됐어요 (전날 23:00 마감)" : SupabaseClient.Friendly(e));
             reply.LoginNeeded = _sessionDead;
         }
         reply.Email = cfg.Email;
@@ -70,11 +70,11 @@ public sealed partial class GuardWorker
     /// <summary>새 로그인을 받아 설정을 바꾼다. 일정을 피하려고 다른 계정으로 갈아타지 못하게, 같은 계정인지 서버에 확인한다</summary>
     private async Task<EditorReply> Relogin(AppConfig cfg, SupabaseClient old, string? refreshToken, CancellationToken ct)
     {
-        if (string.IsNullOrEmpty(refreshToken)) return EditorReply.Fail("로그인 정보가 없다");
+        if (string.IsNullOrEmpty(refreshToken)) return EditorReply.Fail("로그인 정보가 없어요");
         var fresh = new SupabaseClient(cfg.Url, cfg.Key);
         fresh.UseSession("", refreshToken);
         var uid = await fresh.Renew(ct);
-        if (uid != cfg.Uid) return EditorReply.Fail("이 PC에 연결된 계정이 아니다. 설치할 때 쓴 계정으로 로그인해라");
+        if (uid != cfg.Uid) return EditorReply.Fail("이 PC에 연결된 계정이 아니에요. 설치할 때 쓴 계정으로 로그인해 주세요");
         old.RefreshTokenChanged = null;
         JsonFile.Write(Paths.Config, new AppConfig
         {

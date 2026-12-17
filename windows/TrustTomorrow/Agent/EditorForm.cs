@@ -20,6 +20,8 @@ public sealed class EditorForm : Form
     private List<Block> _blocks = new();
     private bool _dirty;
     private bool _busy;
+    // 마지막으로 정한 허용 목록. 고치지 않으면 새 블록에도 그대로 들어간다
+    private static List<string>? _lastPcApps, _lastPhoneApps;
 
     public EditorForm(Func<EditorRequest, Task<EditorReply>> send)
     {
@@ -43,7 +45,7 @@ public sealed class EditorForm : Form
         side.Controls.Add(_locks);
         side.Controls.Add(new Label
         {
-            Text = "빨강 = 기기 없이, 파랑 = 정해서 사용, 초록 = 쉬는 시간\n전날 23:00에 봉인된다.", AutoSize = true,
+            Text = "빨강 = 기기 없이, 파랑 = 정해서 사용, 초록 = 쉬는 시간\n전날 23:00에 봉인돼요.", AutoSize = true,
             MaximumSize = new Size((int)(220 * k), 0), ForeColor = Color.DimGray, Margin = new Padding(0, 0, 0, 10),
         });
         side.Controls.Add(_copy);
@@ -93,7 +95,7 @@ public sealed class EditorForm : Form
     {
         var phone = string.Join("\n", Policy.LockRanges(s, DeviceKind.Phone).Select(Policy.FormatRange));
         var pc = string.Join("\n", Policy.LockRanges(s, DeviceKind.Pc).Select(Policy.FormatRange));
-        if (phone.Length + pc.Length == 0) return "잠기는 시간이 없다";
+        if (phone.Length + pc.Length == 0) return "잠기는 시간이 없어요";
         if (phone == pc) return "폰, PC\n" + pc;
         return string.Join("\n\n", new[] { pc.Length > 0 ? "PC\n" + pc : "", phone.Length > 0 ? "폰\n" + phone : "" }.Where(t => t.Length > 0));
     }
@@ -111,9 +113,9 @@ public sealed class EditorForm : Form
     private void ShowHint()
     {
         if (_day == null) return;
-        Say(_day.Sealed ? "봉인됐다. 이 날 일정은 더 이상 바꿀 수 없다."
-            : _day.Schedule == null && _blocks.Count == 0 ? "빈 칸을 드래그해 시간을 고른다. 저장하지 않으면 가장 최근 일정이 반복된다."
-            : "빈 칸을 드래그하면 추가, 색칠된 칸을 누르면 수정이다." + (_dirty ? "  아직 저장하지 않았다." : ""), Color.DimGray);
+        Say(_day.Sealed ? "봉인됐어요. 이 날 일정은 더 이상 바꿀 수 없어요."
+            : _day.Schedule == null && _blocks.Count == 0 ? "빈 칸을 드래그해 시간을 골라요. 저장하지 않으면 가장 최근 일정이 반복돼요."
+            : "빈 칸을 드래그하면 추가, 색칠된 칸을 누르면 수정이에요." + (_dirty ? "  아직 저장하지 않았어요." : ""), Color.DimGray);
     }
 
     private void UpdateView()
@@ -142,7 +144,7 @@ public sealed class EditorForm : Form
         if (IsDisposed) return;
         if (!r.Ok)
         {
-            Say(r.Error ?? "불러오지 못했다", AgentApp.ModeColor("LOCKED"));
+            Say(r.Error ?? "불러오지 못했어요", AgentApp.ModeColor("LOCKED"));
             if (!r.LoginNeeded) return;
             using var login = new ReloginForm(_send, r.Email);
             if (login.ShowDialog(this) == DialogResult.OK) await LoadDays();
@@ -174,7 +176,7 @@ public sealed class EditorForm : Form
     }
 
     private bool DiscardOk() => !_dirty ||
-        MessageBox.Show(this, "저장하지 않은 일정이 있다. 버릴까?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+        MessageBox.Show(this, "저장하지 않은 일정이 있어요. 버릴까요?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
 
     private void Changed()
     {
@@ -197,12 +199,36 @@ public sealed class EditorForm : Form
 
     private void EditBlock(Block? old, (int Start, int End)? range)
     {
-        using var f = new BlockForm(old, range);
+        using var f = new BlockForm(old, range, RecentApps(pc: true), RecentApps(pc: false));
         var res = f.ShowDialog(this);
         if (res != DialogResult.OK && res != DialogResult.Abort) return;
         if (old != null) _blocks.Remove(old);
-        if (res == DialogResult.OK) _blocks.Add(f.Result!);
+        if (res == DialogResult.OK)
+        {
+            var b = f.Result!;
+            _blocks.Add(b);
+            if (b.Pc is { Allowed: true }) _lastPcApps = b.Pc.Apps;
+            if (b.Phone is { Allowed: true }) _lastPhoneApps = b.Phone.Apps;
+        }
         Changed();
+    }
+
+    /// <summary>새 블록에 미리 넣을 허용 목록: 이번에 정한 목록 > 지금 고치는 날 > 가장 최근 일정</summary>
+    private List<string> RecentApps(bool pc)
+    {
+        if ((pc ? _lastPcApps : _lastPhoneApps) is { } remembered) return remembered;
+        var days = new List<IEnumerable<Block>> { _blocks };
+        days.AddRange(_data.Days.Where(d => d.Schedule != null).OrderByDescending(d => d.Date, StringComparer.Ordinal).Select(d => (IEnumerable<Block>)d.Schedule!.Blocks));
+        if (_data.Today != null) days.Add(_data.Today.Blocks);
+        foreach (var blocks in days)
+        {
+            foreach (var b in blocks.OrderByDescending(b => Policy.ParseHm(b.Start) ?? 0))
+            {
+                var r = pc ? b.Pc : b.Phone;
+                if (b.Type == "use" && r is { Allowed: true } && r.Apps.Count > 0) return r.Apps;
+            }
+        }
+        return new List<string>();
     }
 
     private async Task Save()
@@ -225,12 +251,12 @@ public sealed class EditorForm : Form
         UpdateView();
         if (r.Ok)
         {
-            Say("저장했다", AgentApp.ModeColor("FREE"));
+            Say("저장했어요", AgentApp.ModeColor("FREE"));
             using var done = new LockTimesForm(s);
             done.ShowDialog(this);
             return;
         }
-        Say(r.Error ?? "저장하지 못했다", AgentApp.ModeColor("LOCKED"));
+        Say(r.Error ?? "저장하지 못했어요", AgentApp.ModeColor("LOCKED"));
         if (!r.LoginNeeded) return;
         using var login = new ReloginForm(_send, r.Email);
         if (login.ShowDialog(this) == DialogResult.OK) await Save();

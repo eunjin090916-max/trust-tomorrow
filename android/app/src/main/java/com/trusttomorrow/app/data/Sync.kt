@@ -82,10 +82,10 @@ object Sync {
 
     /** 새 비밀번호 검사. 문제 없으면 null. 지금 비밀번호를 모르면 current는 null */
     fun checkNewPassword(current: String?, new1: String, new2: String): String? = when {
-        new1.length < 6 -> "새 비밀번호는 6자 이상으로 해라"
-        new1.toByteArray().size > 72 -> "새 비밀번호가 너무 길다"
-        new1 != new2 -> "새 비밀번호 두 칸이 서로 다르다"
-        new1 == current -> "새 비밀번호가 지금 비밀번호와 같다"
+        new1.length < 6 -> "새 비밀번호는 6자 이상으로 해 주세요"
+        new1.toByteArray().size > 72 -> "새 비밀번호가 너무 길어요"
+        new1 != new2 -> "새 비밀번호 두 칸이 서로 달라요"
+        new1 == current -> "새 비밀번호가 지금 비밀번호와 같아요"
         else -> null
     }
 
@@ -97,12 +97,12 @@ object Sync {
         lock.withLock {
             runCatching {
                 val store = Store(ctx)
-                val cfg = store.config ?: throw IllegalStateException("계정 연결이 필요하다")
+                val cfg = store.config ?: throw IllegalStateException("계정 연결이 필요해요")
                 val api = api(ctx)
                 val s = try {
                     api.signIn(cfg.email, current)
                 } catch (e: ApiError) {
-                    throw if (e.code == "invalid_credentials") IllegalStateException("지금 비밀번호가 틀렸다") else e
+                    throw if (e.code == "invalid_credentials") IllegalStateException("지금 비밀번호가 틀렸어요") else e
                 }
                 saveLogin(store, cfg.email, s)
                 api.updatePassword(s.accessToken, current, new)
@@ -128,7 +128,7 @@ object Sync {
 
     /** 토큰이 서버에서 먼저 만료된 경우 한 번만 새로 받아 다시 시도 */
     private fun <T> withToken(ctx: Context, store: Store, block: (String) -> T): T {
-        val cfg = store.config ?: throw IllegalStateException("계정 연결이 필요하다")
+        val cfg = store.config ?: throw IllegalStateException("계정 연결이 필요해요")
         return try {
             block(token(ctx, store, cfg))
         } catch (e: ApiError) {
@@ -161,7 +161,7 @@ object Sync {
                         } catch (e: ApiError) {
                             if (e.isDenied || e.status == 400) {
                                 store.putPending(date, null)
-                                store.notice = "${date} 일정은 마감(전날 23:00) 전에 서버에 올라가지 못해 반영되지 않았다"
+                                store.notice = "${date} 일정은 마감(전날 23:00) 전에 서버에 올라가지 못해 반영되지 않았어요"
                             } else throw e
                         }
                     }

@@ -160,24 +160,24 @@ class SupabaseRest(
             if (e is ApiError) {
                 return when {
                     e.code == "invalid_credentials" || e.code == "invalid_grant" && e.body.contains("credentials") ->
-                        "이메일이나 비밀번호가 틀렸다"
-                    e.code == "email_not_confirmed" -> "가입 확인 메일의 링크를 먼저 눌러야 한다"
-                    e.code == "user_already_exists" || e.code == "email_exists" -> "이미 가입된 이메일이다. 로그인을 눌러라"
-                    e.code == "same_password" -> "새 비밀번호가 지금 비밀번호와 같다"
-                    e.code == "weak_password" -> "비밀번호가 너무 약하다. 6자 이상으로 해라"
-                    e.code == "otp_expired" -> "코드가 틀렸거나 시간이 지났다. 메일의 코드를 다시 확인하거나 새로 받아라"
-                    e.code == "email_address_not_authorized" -> "서버에 메일 발송 서비스가 연결되지 않아서 이 주소로 메일을 보낼 수 없다"
-                    e.code == "email_address_invalid" || e.code == "validation_failed" -> "이메일 형식이 잘못됐다"
-                    e.code == "signup_disabled" -> "지금은 새 가입을 받지 않는다"
-                    e.code?.startsWith("over_") == true || e.status == 429 -> "요청이 너무 많다. 잠시 뒤에 다시 해라"
-                    e.isSessionDead -> "로그인이 풀렸다. 다시 로그인해라"
-                    e.isDenied -> "서버가 거절했다 (봉인됐거나 권한 없음)"
-                    e.msg == "NO_ESCAPES_LEFT" -> "이번 달 비상탈출을 다 썼다"
-                    e.status >= 500 -> "서버에 문제가 있다 (${e.status}). 잠시 뒤에 다시 해라"
-                    else -> "요청이 거절됐다 (${e.status} ${e.code ?: ""})"
+                        "이메일이나 비밀번호가 틀렸어요"
+                    e.code == "email_not_confirmed" -> "가입 확인 메일의 링크를 먼저 눌러야 해요"
+                    e.code == "user_already_exists" || e.code == "email_exists" -> "이미 가입된 이메일이에요. 로그인을 눌러 주세요"
+                    e.code == "same_password" -> "새 비밀번호가 지금 비밀번호와 같아요"
+                    e.code == "weak_password" -> "비밀번호가 너무 약해요. 6자 이상으로 해 주세요"
+                    e.code == "otp_expired" -> "코드가 틀렸거나 시간이 지났어요. 메일의 코드를 다시 확인하거나 새로 받아 주세요"
+                    e.code == "email_address_not_authorized" -> "서버에 메일 발송 서비스가 연결되지 않아서 이 주소로 메일을 보낼 수 없어요"
+                    e.code == "email_address_invalid" || e.code == "validation_failed" -> "이메일 형식이 잘못됐어요"
+                    e.code == "signup_disabled" -> "지금은 새 가입을 받지 않아요"
+                    e.code?.startsWith("over_") == true || e.status == 429 -> "요청이 너무 많아요. 잠시 뒤에 다시 해 주세요"
+                    e.isSessionDead -> "로그인이 풀렸어요. 다시 로그인해 주세요"
+                    e.isDenied -> "서버가 거절했어요 (봉인됐거나 권한 없음)"
+                    e.msg == "NO_ESCAPES_LEFT" -> "이번 달 비상탈출을 다 썼어요"
+                    e.status >= 500 -> "서버에 문제가 있어요 (${e.status}). 잠시 뒤에 다시 해 주세요"
+                    else -> "요청이 거절됐어요 (${e.status} ${e.code ?: ""})"
                 }
             }
-            if (e is IOException) return "인터넷 연결을 확인해라"
+            if (e is IOException) return "인터넷 연결을 확인해 주세요"
             return e.message ?: "알 수 없는 오류"
         }
     }

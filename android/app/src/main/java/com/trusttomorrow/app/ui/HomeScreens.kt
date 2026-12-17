@@ -4,6 +4,8 @@ import android.app.admin.DevicePolicyManager
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -83,7 +85,7 @@ fun SetupScreen(onForgot: (String) -> Unit, onDone: () -> Unit) {
                         onDone()
                     }
                     Sync.ConnectResult.CheckEmail ->
-                        info = "가입 확인 메일을 보냈다. 메일의 링크를 누른 뒤 여기서 '로그인'을 눌러라."
+                        info = "가입 확인 메일을 보냈어요. 메일의 링크를 누른 뒤 여기서 '로그인'을 눌러 주세요."
                 }
             }.onFailure { err = SupabaseRest.friendly(it) }
         }
@@ -91,8 +93,8 @@ fun SetupScreen(onForgot: (String) -> Unit, onDone: () -> Unit) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("믿는다, 내일의 나", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Navy)
-        Hint("어제의 내가 정한 일정대로 폰과 PC를 쓰게 돕는 앱이다. 폰과 PC에서 같은 계정으로 로그인하면 일정이 공유된다.")
-        if (relogin) Text("로그인이 풀렸다. 다시 로그인해라. 그동안에도 저장된 일정은 그대로 지켜진다.", color = LockRed)
+        Hint("어제의 내가 정한 일정대로 폰과 PC를 쓰게 돕는 앱이에요. 폰과 PC에서 같은 계정으로 로그인하면 일정이 공유돼요.")
+        if (relogin) Text("로그인이 풀렸어요. 다시 로그인해 주세요. 그동안에도 저장된 일정은 그대로 지켜져요.", color = LockRed)
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             email, { email = it }, label = { Text("이메일") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
@@ -109,8 +111,8 @@ fun SetupScreen(onForgot: (String) -> Unit, onDone: () -> Unit) {
         val ready = !busy && email.contains('@') && pw.length >= 6
         Button(onClick = { submit(false) }, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text("로그인") }
         if (!relogin) OutlinedButton(onClick = { submit(true) }, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text("처음이면 가입하기") }
-        TextButton(onClick = { onForgot(email.trim()) }, enabled = !busy) { Text("비밀번호를 잊었다") }
-        Hint("PC 프로그램을 설치할 때도 같은 이메일과 비밀번호로 로그인한다.")
+        TextButton(onClick = { onForgot(email.trim()) }, enabled = !busy) { Text("비밀번호를 잊었어요") }
+        Hint("PC 프로그램을 설치할 때도 같은 이메일과 비밀번호로 로그인해요.")
     }
 }
 
@@ -138,24 +140,24 @@ fun HomeScreen(tick: Int, go: (Screen) -> Unit) {
             Text(Policy.describe(d))
             d.block?.let { Text("${it.title.ifBlank { typeLabel(it.type) }}  ${it.start}~${it.end}", fontWeight = FontWeight.SemiBold) }
             d.remainingSec?.let { Text("남은 사용 시간: ${it / 60}분 ${it % 60}초") }
-            if (d.mode == Mode.LIMITED && d.apps.isNotEmpty()) Hint("허용 앱 ${d.apps.size}개만 열 수 있다")
+            if (d.mode == Mode.LIMITED && d.apps.isNotEmpty()) Hint("허용 앱 ${d.apps.size}개만 열 수 있어요")
         }
         if (!accOn) {
             SectionCard(color = LockRed.copy(alpha = 0.10f)) {
-                Text("접근성 서비스가 꺼져 있어서 차단이 동작하지 않는다.", color = LockRed, fontWeight = FontWeight.SemiBold)
+                Text("접근성 서비스가 꺼져 있어서 차단이 동작하지 않아요.", color = LockRed, fontWeight = FontWeight.SemiBold)
                 Button(onClick = { go(Screen.PROTECTION) }) { Text("보호 설정 열기") }
             }
         }
         if (store.needsLogin) {
             SectionCard(color = LockRed.copy(alpha = 0.10f)) {
-                Text("로그인이 풀려서 일정을 받아오지 못한다. 저장된 일정은 계속 지켜진다.", color = LockRed, fontWeight = FontWeight.SemiBold)
+                Text("로그인이 풀려서 일정을 받아오지 못해요. 저장된 일정은 계속 지켜져요.", color = LockRed, fontWeight = FontWeight.SemiBold)
                 Button(onClick = { go(Screen.SETUP) }) { Text("다시 로그인") }
             }
         }
         update?.let { u ->
             SectionCard(color = LimitBlue.copy(alpha = 0.10f)) {
-                Text("새 버전 ${u.version}이 나왔다 (지금 ${BuildConfig.VERSION_NAME})", fontWeight = FontWeight.SemiBold)
-                Hint("받은 파일을 열어 설치하면 설정과 일정은 그대로 남는다.")
+                Text("새 버전 ${u.version}이 나왔어요 (지금 ${BuildConfig.VERSION_NAME})", fontWeight = FontWeight.SemiBold)
+                Hint("받은 파일을 열어 설치하면 설정과 일정은 그대로 남아요.")
                 Button(onClick = {
                     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u.apkUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 }) { Text("새 버전 받기") }
@@ -170,7 +172,7 @@ fun HomeScreen(tick: Int, go: (Screen) -> Unit) {
         SectionCard {
             Text("오늘 일정", fontWeight = FontWeight.Bold)
             val blocks = today?.let { Policy.validBlocks(it) }.orEmpty()
-            if (blocks.isEmpty()) Hint(if (today == null) "아직 정한 일정이 없다. 내일 일정부터 짜 보자." else "오늘은 일정 없이 자유로운 날이다.")
+            if (blocks.isEmpty()) Hint(if (today == null) "아직 정한 일정이 없어요. 내일 일정부터 짜 봐요." else "오늘은 일정 없이 자유로운 날이에요.")
             blocks.forEach { b ->
                 val now = d.block?.id == b.id
                 Text(blockSummary(b), fontWeight = if (now) FontWeight.Bold else FontWeight.Normal, color = if (now) color else Color.Unspecified)
@@ -189,7 +191,7 @@ fun HomeScreen(tick: Int, go: (Screen) -> Unit) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
             Hint("마지막 동기화: " + (if (store.lastSyncMs == 0L) "아직 없음" else fmt.format(Date(store.lastSyncMs))))
             store.lastError?.let { Hint("동기화 문제: $it") }
-            if (!TrustedClock.isAnchored(ctx)) Hint("서버 시각을 아직 못 받아서 기기 시계를 쓰는 중")
+            if (!TrustedClock.isAnchored(ctx)) Hint("서버 시각을 아직 못 받아서 기기 시계를 쓰고 있어요")
             Hint("계정: ${store.config?.email ?: ""}   버전: ${BuildConfig.VERSION_NAME}")
         }
         Spacer(Modifier.height(24.dp))
@@ -208,6 +210,13 @@ fun ProtectionScreen(tick: Int, go: (Screen) -> Unit) {
     var confirmRelease by remember { mutableStateOf(false) }
     var showDisclosure by remember { mutableStateOf(false) }
     var released by remember { mutableStateOf(false) }
+    var adminMsg by remember { mutableStateOf<String?>(null) }
+    // 기기 관리자 화면은 새 작업(FLAG_ACTIVITY_NEW_TASK)으로 열면 안드로이드가 바로 닫아 버린다.
+    // 그래서 이 화면에서 결과를 받는 방식으로 연다
+    val adminLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        adminMsg = if (Hardening.isAdminActive(ctx)) null
+        else "아직 꺼져 있어요. 다시 누르고, 다음 화면 아래의 '활성화'(또는 '이 기기 관리자 앱 활성화')를 눌러 주세요."
+    }
 
     @Composable
     fun Row2(ok: Boolean, title: String, desc: String, action: (@Composable () -> Unit)? = null) {
@@ -223,11 +232,11 @@ fun ProtectionScreen(tick: Int, go: (Screen) -> Unit) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Header("보호 설정") { go(Screen.HOME) }
-        Hint("  위에서부터 순서대로 켜면 된다. 1~3은 폰에서 바로, 4~5는 PC와 USB 연결이 필요하다.")
-        Row2(acc, "1. 접근성 서비스 (필수)", "맨 앞에 뜬 앱 이름을 보고 쓰면 안 되는 앱을 가린다. 설정 > 설치된 앱(또는 설치된 서비스) > '내일의 나'를 켠다.") {
+        Hint("  위에서부터 순서대로 켜면 돼요. 1~3은 폰에서 바로, 4~5는 PC와 USB 연결이 필요해요.")
+        Row2(acc, "1. 접근성 서비스 (필수)", "맨 앞에 뜬 앱 이름을 보고 쓰면 안 되는 앱을 가려요. 설정 > 설치된 앱(또는 설치된 서비스) > '내일의 나'를 켜요.") {
             Button(onClick = { showDisclosure = true }) { Text("접근성 설정 열기") }
         }
-        Row2(battery, "2. 배터리 최적화 제외", "폰이 이 앱을 몰래 꺼버리지 않게 한다.") {
+        Row2(battery, "2. 배터리 최적화 제외", "폰이 이 앱을 몰래 꺼버리지 않게 해요.") {
             Button(onClick = {
                 runCatching {
                     ctx.startActivity(
@@ -237,22 +246,27 @@ fun ProtectionScreen(tick: Int, go: (Screen) -> Unit) {
                 }
             }) { Text("제외하기") }
         }
-        Row2(admin || owner, "3. 기기 관리자", "앱을 강제로 끄거나, 데이터를 지우거나, 바로 삭제할 수 없게 한다.") {
+        Row2(admin || owner, "3. 기기 관리자", "앱을 강제로 끄거나, 데이터를 지우거나, 바로 삭제할 수 없게 해요.") {
             Button(onClick = {
-                ctx.startActivity(
-                    Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
-                        .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, Hardening.admin(ctx))
-                        .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "보호 중에는 앱을 강제로 끄거나 지울 수 없게 한다.")
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
+                adminMsg = null
+                runCatching {
+                    adminLauncher.launch(
+                        Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                            .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, Hardening.admin(ctx))
+                            .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "보호 중에는 앱을 강제로 끄거나 지울 수 없게 해요.")
+                    )
+                }.onFailure {
+                    adminMsg = "기기 관리자 화면을 열지 못했어요. 설정 위쪽 검색창에 '기기 관리자'를 쳐서 '내일의 나'를 켜 주세요."
+                }
             }) { Text("기기 관리자 켜기") }
+            adminMsg?.let { Text(it, color = LockRed) }
         }
-        Row2(secure, "4. 접근성 자동 복구 (PC 필요)", "쉬는 시간에 접근성을 꺼도 바로 다시 켜진다. PC에서 아래 명령을 한 번 실행한다.") {
+        Row2(secure, "4. 접근성 자동 복구 (PC 필요)", "쉬는 시간에 접근성을 꺼도 바로 다시 켜져요. PC에서 아래 명령을 한 번 실행해요.") {
             SelectionContainer {
                 Text("adb shell pm grant ${ctx.packageName} android.permission.WRITE_SECURE_SETTINGS", fontFamily = FontFamily.Monospace, fontSize = 12.sp)
             }
         }
-        Row2(owner, "5. Device Owner (가장 강함, PC 필요)", "안전 모드 부팅과 시계 변경을 막고, 잠금 시간에는 앱 자체를 일시 정지시킨다. 등록 전에 폰의 모든 계정(구글, 삼성)을 잠시 로그아웃해야 한다.") {
+        Row2(owner, "5. Device Owner (가장 강함, PC 필요)", "안전 모드 부팅과 시계 변경을 막고, 잠금 시간에는 앱 자체를 일시 정지시켜요. 등록 전에 폰의 모든 계정(구글, 삼성)을 잠시 로그아웃해야 해요.") {
             SelectionContainer {
                 Text("adb shell dpm set-device-owner ${ctx.packageName}/.guard.AdminReceiver", fontFamily = FontFamily.Monospace, fontSize = 12.sp)
             }
@@ -262,8 +276,8 @@ fun ProtectionScreen(tick: Int, go: (Screen) -> Unit) {
             Text("보호 해제", fontWeight = FontWeight.Bold)
             val g = Guard.now(ctx)
             val todayEmpty = Store(ctx).effective(g.date)?.let { Policy.validBlocks(it).isEmpty() } ?: true
-            Hint("앱을 지우려면 먼저 보호를 풀어야 한다. 충동적으로 풀지 못하게, 오늘 일정이 비어 있는 날에만 풀 수 있다. 지우고 싶은 날의 일정을 전날에 '블록 없음'으로 저장해 두면 된다.")
-            if (released) Text("보호를 풀었다. 이제 접근성 설정에서 서비스를 끄고 앱을 지울 수 있다.", color = FreeGreen)
+            Hint("앱을 지우려면 먼저 보호를 풀어야 해요. 충동적으로 풀지 못하게, 오늘 일정이 비어 있는 날에만 풀 수 있어요. 지우고 싶은 날의 일정을 전날에 '블록 없음'으로 저장해 두면 돼요.")
+            if (released) Text("보호를 풀었어요. 이제 접근성 설정에서 서비스를 끄고 앱을 지울 수 있어요.", color = FreeGreen)
             Button(
                 onClick = { confirmRelease = true },
                 enabled = todayEmpty && g.decision.mode == Mode.FREE && !released,
@@ -279,11 +293,11 @@ fun ProtectionScreen(tick: Int, go: (Screen) -> Unit) {
             title = { Text("접근성 권한을 쓰는 이유") },
             text = {
                 Text(
-                    "이 앱은 접근성 권한으로 '지금 화면 맨 앞에 뜬 앱의 이름'만 확인한다. " +
-                        "어제 정한 일정에서 쓰지 않기로 한 앱이면 그 위를 가림막으로 덮는다.\n\n" +
-                        "화면에 보이는 글자, 입력 내용, 사진은 읽지 않는다. 앱 이름도 기기 밖으로 보내지 않는다.\n\n" +
-                        "다음 화면에서 '내일의 나'를 찾아 켜라. 켜지지 않고 '제한된 설정' 안내가 뜨면 " +
-                        "설정 > 애플리케이션 > 내일의 나 > 오른쪽 위 메뉴 > '제한된 설정 허용'을 먼저 누른다."
+                    "이 앱은 접근성 권한으로 '지금 화면 맨 앞에 뜬 앱의 이름'만 확인해요. " +
+                        "어제 정한 일정에서 쓰지 않기로 한 앱이면 그 위를 가림막으로 덮어요.\n\n" +
+                        "화면에 보이는 글자, 입력 내용, 사진은 읽지 않아요. 앱 이름도 기기 밖으로 보내지 않아요.\n\n" +
+                        "다음 화면에서 '내일의 나'를 찾아 켜 주세요. 켜지지 않고 '제한된 설정' 안내가 뜨면 " +
+                        "설정 > 애플리케이션 > 내일의 나 > 오른쪽 위 메뉴 > '제한된 설정 허용'을 먼저 눌러 주세요."
                 )
             },
             confirmButton = {
@@ -299,8 +313,8 @@ fun ProtectionScreen(tick: Int, go: (Screen) -> Unit) {
     if (confirmRelease) {
         AlertDialog(
             onDismissRequest = { confirmRelease = false },
-            title = { Text("보호를 풀까?") },
-            text = { Text("기기 관리자와 Device Owner 등록이 해제된다. Device Owner는 다시 등록하려면 계정을 또 로그아웃해야 한다.") },
+            title = { Text("보호를 풀까요?") },
+            text = { Text("기기 관리자와 Device Owner 등록이 해제돼요. Device Owner는 다시 등록하려면 계정을 또 로그아웃해야 해요.") },
             confirmButton = {
                 TextButton(onClick = {
                     Hardening.releaseAll(ctx)

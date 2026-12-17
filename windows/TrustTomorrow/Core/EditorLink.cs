@@ -47,12 +47,12 @@ public static class EditorLink
     /// <summary>저장해도 되는 일정인지 서비스가 다시 검사한다. 문제 없으면 null (마지막 판정은 서버가 한다)</summary>
     public static string? CheckSave(DaySchedule? s, DateTimeOffset now)
     {
-        if (s == null || !DateOnly.TryParseExact(s.Date, "yyyy-MM-dd", out _)) return "날짜가 잘못됐다";
-        if (now >= Kst.SealUtc(s.Date)) return "이미 봉인됐다 (전날 23:00 마감)";
-        if (string.CompareOrdinal(s.Date, Kst.AddDays(Kst.DateStr(now), EditDays)) > 0) return $"{EditDays}일 뒤까지만 짤 수 있다";
-        if (s.Blocks.Any(b => string.IsNullOrEmpty(b.Id) || b.Id.Length > 64)) return "블록 ID가 잘못됐다";
+        if (s == null || !DateOnly.TryParseExact(s.Date, "yyyy-MM-dd", out _)) return "날짜가 잘못됐어요";
+        if (now >= Kst.SealUtc(s.Date)) return "이미 봉인됐어요 (전날 23:00 마감)";
+        if (string.CompareOrdinal(s.Date, Kst.AddDays(Kst.DateStr(now), EditDays)) > 0) return $"{EditDays}일 뒤까지만 짤 수 있어요";
+        if (s.Blocks.Any(b => string.IsNullOrEmpty(b.Id) || b.Id.Length > 64)) return "블록 ID가 잘못됐어요";
         if (Policy.Validate(s) is { } err) return err;
-        return JsonSerializer.Serialize(s, Codec.Options).Length >= 20000 ? "일정이 너무 길다" : null;
+        return JsonSerializer.Serialize(s, Codec.Options).Length >= 20000 ? "일정이 너무 길어요" : null;
     }
 
     public static async Task<EditorReply> Send(EditorRequest req)
@@ -64,11 +64,11 @@ public static class EditorLink
             await using var pipe = new NamedPipeClientStream(".", PipeName, PipeDirection.InOut, PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
             await pipe.ConnectAsync(5000, cts.Token).ConfigureAwait(false);
             await WriteLine(pipe, req, cts.Token).ConfigureAwait(false);
-            return await ReadLine<EditorReply>(pipe, cts.Token).ConfigureAwait(false) ?? EditorReply.Fail("서비스가 대답하지 않았다. 잠시 뒤에 다시 해라");
+            return await ReadLine<EditorReply>(pipe, cts.Token).ConfigureAwait(false) ?? EditorReply.Fail("서비스가 대답하지 않았어요. 잠시 뒤에 다시 해 주세요");
         }
         catch (Exception e) when (e is TimeoutException or IOException or OperationCanceledException or UnauthorizedAccessException)
         {
-            return EditorReply.Fail("서비스와 연결하지 못했다. 잠시 뒤에 다시 해라");
+            return EditorReply.Fail("서비스와 연결하지 못했어요. 잠시 뒤에 다시 해 주세요");
         }
     }
 

@@ -17,5 +17,5 @@ class BootReceiver : BroadcastReceiver() {
 /** 기기 관리자 / Device Owner 등록용 */
 class AdminReceiver : DeviceAdminReceiver() {
     override fun onDisableRequested(context: Context, intent: Intent): CharSequence =
-        "보호를 끄면 어제의 내가 정한 일정이 지켜지지 않는다."
+        "보호를 끄면 어제의 내가 정한 일정이 지켜지지 않아요."
 }

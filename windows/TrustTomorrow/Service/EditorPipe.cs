@@ -48,7 +48,7 @@ public static class EditorPipe
         EditorReply reply;
         if (!string.Equals(pipe.GetImpersonationUserName(), targetUser(), StringComparison.OrdinalIgnoreCase))
         {
-            reply = EditorReply.Fail("이 윈도우 계정은 제한 대상이 아니라서 일정을 고칠 수 없다");
+            reply = EditorReply.Fail("이 윈도우 계정은 제한 대상이 아니라서 일정을 고칠 수 없어요");
         }
         else
         {
