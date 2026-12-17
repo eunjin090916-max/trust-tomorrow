@@ -51,6 +51,12 @@ class SupabaseRestTest {
                     if (!usedRefresh.add(rt)) r(400, """{"code":400,"error_code":"refresh_token_already_used","msg":"Invalid Refresh Token: Already Used"}""")
                     else r(200, session(rt + "x"))
                 }
+                path == "/auth/v1/recover" ->
+                    if (body.contains("stranger@")) r(400, """{"code":400,"error_code":"email_address_not_authorized","msg":"Email address not authorized"}""")
+                    else r(200, "{}")
+                path == "/auth/v1/verify" ->
+                    if (body == """{"type":"recovery","email":"me@test.com","token":"123456"}""") r(200, session("rt1"))
+                    else r(403, """{"code":403,"error_code":"otp_expired","msg":"Token has expired or is invalid"}""")
                 path == "/auth/v1/user" ->
                     if (auth != "Bearer at-rt1") r(401, """{"code":401,"error_code":"no_authorization","msg":"This endpoint requires a Bearer token"}""")
                     else if (body.contains("\"password\":\"right-pass\"")) r(422, """{"code":422,"error_code":"same_password","msg":"New password should be different from the old password."}""")
@@ -103,7 +109,27 @@ class SupabaseRestTest {
     }
 
     @Test
+    fun emailCodeResetsPassword() {
+        api.requestRecovery("me@test.com")
+        assertEquals("""POST /auth/v1/recover | null | null | {"email":"me@test.com"}""", seen.last())
+        val s = api.verifyRecovery("me@test.com", "123456")
+        assertEquals("rt1", s.refreshToken)
+        api.updatePassword(s.accessToken, null, "new-pass")
+        assertEquals("""PUT /auth/v1/user | Bearer at-rt1 | null | {"password":"new-pass"}""", seen.last())
+    }
+
+    @Test
+    fun emailCodeErrorsAreFriendly() {
+        val wrong = runCatching { api.verifyRecovery("me@test.com", "000000") }.exceptionOrNull() as ApiError
+        assertFalse(wrong.isSessionDead)
+        assertTrue(SupabaseRest.friendly(wrong).startsWith("코드가 틀렸거나 시간이 지났다"))
+        val noMail = runCatching { api.requestRecovery("stranger@test.com") }.exceptionOrNull() as ApiError
+        assertTrue(SupabaseRest.friendly(noMail).contains("메일 발송 서비스"))
+    }
+
+    @Test
     fun newPasswordCheck() {
+        assertNull(Sync.checkNewPassword(null, "new-pass", "new-pass"))
         assertNull(Sync.checkNewPassword("old-pass", "new-pass", "new-pass"))
         assertEquals("새 비밀번호는 6자 이상으로 해라", Sync.checkNewPassword("old-pass", "12345", "12345"))
         assertEquals("새 비밀번호 두 칸이 서로 다르다", Sync.checkNewPassword("old-pass", "new-pass", "new-pasz"))

@@ -28,7 +28,7 @@ import com.trusttomorrow.app.data.Store
 import com.trusttomorrow.app.guard.GuardService
 import kotlinx.coroutines.delay
 
-enum class Screen { SETUP, HOME, EDITOR, SENTENCES, ESCAPE, PROTECTION, PASSWORD }
+enum class Screen { SETUP, HOME, EDITOR, SENTENCES, ESCAPE, PROTECTION, PASSWORD, RESET }
 
 val Navy = Color(0xFF1F2A44)
 val Amber = Color(0xFFE8A33D)
@@ -70,7 +70,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AppRoot() {
     val ctx = LocalContext.current
-    var screen by remember { mutableStateOf(Store(ctx).let { if (it.config == null || it.needsLogin) Screen.SETUP else Screen.HOME }) }
+    fun loggedIn() = Store(ctx).let { it.config != null && !it.needsLogin }
+    var screen by remember { mutableStateOf(if (loggedIn()) Screen.HOME else Screen.SETUP) }
+    var resetEmail by remember { mutableStateOf("") }
     // 1초마다 화면 갱신 (남은 시간, 동기화 결과 반영)
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
@@ -79,10 +81,16 @@ fun AppRoot() {
             tick++
         }
     }
-    BackHandler(enabled = screen != Screen.HOME && screen != Screen.SETUP) { screen = Screen.HOME }
+    // 로그인하지 않은 채로 재설정 화면에서 돌아가면 로그인 화면이다
+    val back = { screen = if (screen == Screen.RESET && !loggedIn()) Screen.SETUP else Screen.HOME }
+    BackHandler(enabled = screen != Screen.HOME && screen != Screen.SETUP) { back() }
     val go: (Screen) -> Unit = { screen = it }
     when (screen) {
-        Screen.SETUP -> SetupScreen(onDone = { screen = Screen.HOME })
+        Screen.SETUP -> SetupScreen(onForgot = { resetEmail = it; screen = Screen.RESET }, onDone = { screen = Screen.HOME })
+        Screen.RESET -> {
+            val fixed = remember { loggedIn() }
+            ResetScreen(if (fixed) Store(ctx).config!!.email else resetEmail, fixed, onBack = back, onDone = { screen = Screen.HOME })
+        }
         Screen.HOME -> HomeScreen(tick, go)
         Screen.EDITOR -> EditorScreen(go)
         Screen.SENTENCES -> SentencesScreen(go)

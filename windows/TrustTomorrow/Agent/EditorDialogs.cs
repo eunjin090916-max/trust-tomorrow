@@ -201,7 +201,7 @@ public sealed class ReloginForm : StackForm
         _send = send;
         _email.Text = email;
         _email.Width = _password.Width = Px(340);
-        Stack.Controls.Add(Line("폰 앱과 같은 계정으로 로그인한다. 비밀번호를 바꿨다면 새 비밀번호를 쓴다."));
+        Stack.Controls.Add(Line("폰 앱과 같은 계정으로 로그인한다. 비밀번호를 바꿨다면 새 비밀번호를 쓴다. 잊었다면 폰 앱의 '비밀번호 바꾸기'에서 메일로 재설정한다."));
         Stack.Controls.Add(Line("이메일", top: 8));
         Stack.Controls.Add(_email);
         Stack.Controls.Add(Line("비밀번호", top: 6));

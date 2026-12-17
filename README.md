@@ -24,6 +24,10 @@
 1. **Supabase**
    - SQL Editor에서 `supabase/setup.sql`을 실행한다.
    - Authentication > Sign In / Providers > Email에서 **Confirm email**을 끈다. (기본 메일 서비스는 팀 주소로만 보내기 때문)
+   - 비밀번호를 메일로 재설정하려면 메일 발송 서비스(Brevo)를 연결한다.
+     1. Brevo에서 발신 주소를 등록하고, Settings > SMTP & API > SMTP에서 SMTP 키를 만든다.
+     2. Supabase의 Authentication > Emails > SMTP Settings에서 **Enable custom SMTP**를 켠다. Host는 `smtp-relay.brevo.com`, Port는 `587`, Username과 Password는 Brevo의 SMTP 로그인과 SMTP 키다. SMTP 키는 여기에만 넣고 저장소에 올리지 않는다.
+     3. Authentication > Emails > Templates > Reset password에 `supabase/recovery_email.html`의 제목과 본문을 붙여 넣는다. 앱은 링크가 아니라 코드(`{{ .Token }}`)를 쓴다.
 2. **GitHub Secrets** (Settings > Secrets and variables > Actions > New repository secret)
    - `KEYSTORE_BASE64`: 앱 서명 키 파일을 base64로 바꾼 값
    - `KEYSTORE_PASSWORD`: 서명 키 비밀번호

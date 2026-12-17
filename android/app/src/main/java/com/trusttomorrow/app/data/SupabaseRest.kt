@@ -118,9 +118,25 @@ class SupabaseRest(
             ?: throw ApiError(500, "no_session", null, "")
     }
 
-    /** 비밀번호 바꾸기. 서버는 이 토큰의 로그인만 남기고 다른 기기의 로그인을 모두 끊는다 */
-    fun updatePassword(token: String, current: String, new: String) {
-        call("PUT", "/auth/v1/user", buildJsonObject { put("password", new); put("current_password", current) }.toString(), token)
+    /**
+     * 비밀번호 바꾸기. 서버는 이 토큰의 로그인만 남기고 다른 기기의 로그인을 모두 끊는다.
+     * 메일 코드로 재설정할 때는 지금 비밀번호를 모르므로 current가 null이다.
+     */
+    fun updatePassword(token: String, current: String?, new: String) {
+        val body = buildJsonObject { put("password", new); if (current != null) put("current_password", current) }
+        call("PUT", "/auth/v1/user", body.toString(), token)
+    }
+
+    /** 비밀번호 재설정 코드를 메일로 보내 달라고 한다. 가입하지 않은 주소여도 서버는 성공으로 답한다 */
+    fun requestRecovery(email: String) {
+        call("POST", "/auth/v1/recover", buildJsonObject { put("email", email) }.toString())
+    }
+
+    /** 메일로 받은 코드로 로그인한다. 코드는 한 번만 쓸 수 있다 */
+    fun verifyRecovery(email: String, code: String): Session {
+        val body = buildJsonObject { put("type", "recovery"); put("email", email); put("token", code) }.toString()
+        return session(json.parseToJsonElement(call("POST", "/auth/v1/verify", body)).jsonObject)
+            ?: throw ApiError(500, "no_session", null, "")
     }
 
     // ---------- 데이터 ----------
@@ -149,6 +165,8 @@ class SupabaseRest(
                     e.code == "user_already_exists" || e.code == "email_exists" -> "이미 가입된 이메일이다. 로그인을 눌러라"
                     e.code == "same_password" -> "새 비밀번호가 지금 비밀번호와 같다"
                     e.code == "weak_password" -> "비밀번호가 너무 약하다. 6자 이상으로 해라"
+                    e.code == "otp_expired" -> "코드가 틀렸거나 시간이 지났다. 메일의 코드를 다시 확인하거나 새로 받아라"
+                    e.code == "email_address_not_authorized" -> "서버에 메일 발송 서비스가 연결되지 않아서 이 주소로 메일을 보낼 수 없다"
                     e.code == "email_address_invalid" || e.code == "validation_failed" -> "이메일 형식이 잘못됐다"
                     e.code == "signup_disabled" -> "지금은 새 가입을 받지 않는다"
                     e.code?.startsWith("over_") == true || e.status == 429 -> "요청이 너무 많다. 잠시 뒤에 다시 해라"

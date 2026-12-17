@@ -58,7 +58,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun SetupScreen(onDone: () -> Unit) {
+fun SetupScreen(onForgot: (String) -> Unit, onDone: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val relogin = Store(ctx).needsLogin
@@ -109,6 +109,7 @@ fun SetupScreen(onDone: () -> Unit) {
         val ready = !busy && email.contains('@') && pw.length >= 6
         Button(onClick = { submit(false) }, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text("로그인") }
         if (!relogin) OutlinedButton(onClick = { submit(true) }, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text("처음이면 가입하기") }
+        TextButton(onClick = { onForgot(email.trim()) }, enabled = !busy) { Text("비밀번호를 잊었다") }
         Hint("PC 프로그램을 설치할 때도 같은 이메일과 비밀번호로 로그인한다.")
     }
 }
