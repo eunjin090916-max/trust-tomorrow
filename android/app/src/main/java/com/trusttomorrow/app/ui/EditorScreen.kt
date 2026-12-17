@@ -106,13 +106,13 @@ fun EditorScreen(go: (Screen) -> Unit) {
             return
         }
         if (!Sync.isEditable(ctx, date)) {
-            msg = "이미 봉인됐다 (전날 23:00 마감)"
+            msg = "이미 봉인됐어요 (전날 23:00 마감)"
             return
         }
         store.putPending(date, s)
         hasDoc = true
         dirty = false
-        msg = "저장했다"
+        msg = "저장했어요"
         saved = s
         GuardService.requestSync(ctx)
     }
@@ -124,7 +124,7 @@ fun EditorScreen(go: (Screen) -> Unit) {
                 val sealed = !Sync.isEditable(ctx, d)
                 FilterChip(
                     selected = d == date,
-                    onClick = { if (!dirty || d == date) date = d else msg = "먼저 저장하거나 되돌려라" },
+                    onClick = { if (!dirty || d == date) date = d else msg = "먼저 저장하거나 되돌려 주세요" },
                     label = { Text(dateLabel(d) + if (sealed) " 봉인" else "") },
                 )
             }
@@ -143,9 +143,9 @@ fun EditorScreen(go: (Screen) -> Unit) {
                             fontWeight = FontWeight.SemiBold, maxLines = if (locks.size == 1) 2 else 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                !editable -> Hint("봉인됐다. 이 날 일정은 더 이상 바꿀 수 없다.")
-                !hasDoc && blocks.isEmpty() -> Hint("빈 칸을 드래그해 시간을 고른다. 저장하지 않으면 최근 일정이 반복된다.")
-                else -> Hint("빈 칸을 드래그하면 추가, 색칠된 칸을 누르면 수정이다.")
+                !editable -> Hint("봉인됐어요. 이 날 일정은 더 이상 바꿀 수 없어요.")
+                !hasDoc && blocks.isEmpty() -> Hint("빈 칸을 드래그해 시간을 골라요. 저장하지 않으면 최근 일정이 반복돼요.")
+                else -> Hint("빈 칸을 드래그하면 추가, 색칠된 칸을 누르면 수정이에요.")
             }
         }
         BoxWithConstraints(Modifier.weight(1f)) {
@@ -200,12 +200,12 @@ fun EditorScreen(go: (Screen) -> Unit) {
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val lines = lockLines(s)
-                    if (lines.isEmpty()) Text("잠기는 시간이 없다")
+                    if (lines.isEmpty()) Text("잠기는 시간이 없어요")
                     lines.forEach { (who, ranges) ->
                         Text(who, fontWeight = FontWeight.SemiBold)
                         ranges.forEach { Text(it, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = LockRed) }
                     }
-                    Hint("저장했다. 전날 23:00 전에 인터넷에 연결돼 있어야 확정된다. 그 전까지는 고칠 수 있다.")
+                    Hint("저장했어요. 전날 23:00 전에 인터넷에 연결돼 있어야 확정돼요. 그 전까지는 고칠 수 있어요.")
                 }
             },
             confirmButton = { TextButton(onClick = { saved = null }) { Text("확인") } },
@@ -232,16 +232,18 @@ private fun TimeField(label: String, value: String, onChange: (String) -> Unit) 
 
 @Composable
 fun BlockDialog(initial: Block?, range: Pair<Int, Int>?, onDismiss: () -> Unit, onDelete: () -> Unit, onSave: (Block) -> Unit) {
+    val store = Store(LocalContext.current)
     var title by remember { mutableStateOf(initial?.title ?: "") }
     var start by remember { mutableStateOf(initial?.start ?: Policy.formatHm(range?.first ?: 540)) }
     var end by remember { mutableStateOf(initial?.end ?: Policy.formatHm(range?.second ?: 600)) }
     var type by remember { mutableStateOf(initial?.type ?: "offline") }
     var phoneOn by remember { mutableStateOf(initial?.phone?.allowed ?: false) }
     var phoneMin by remember { mutableStateOf((initial?.phone?.budgetMin ?: 0).toString()) }
-    var phoneApps by remember { mutableStateOf(initial?.phone?.apps ?: emptyList()) }
+    // 허용 앱은 고치지 않으면 지난번에 고른 그대로 이어진다
+    var phoneApps by remember { mutableStateOf(initial?.phone?.takeIf { it.allowed }?.apps ?: store.recentApps(pc = false)) }
     var pcOn by remember { mutableStateOf(initial?.pc?.allowed ?: false) }
     var pcMin by remember { mutableStateOf((initial?.pc?.budgetMin ?: 0).toString()) }
-    var pcApps by remember { mutableStateOf(initial?.pc?.apps?.joinToString(", ") ?: "") }
+    var pcApps by remember { mutableStateOf((initial?.pc?.takeIf { it.allowed }?.apps ?: store.recentApps(pc = true)).joinToString(", ")) }
     var picking by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf<String?>(null) }
 
@@ -252,7 +254,7 @@ fun BlockDialog(initial: Block?, range: Pair<Int, Int>?, onDismiss: () -> Unit, 
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 TimeField("시작", start) { start = it }
                 TimeField("끝", end) { end = it }
-                OutlinedTextField(title, { title = it.take(30) }, label = { Text("제목 (안 써도 된다)") }, singleLine = true)
+                OutlinedTextField(title, { title = it.take(30) }, label = { Text("제목 (안 써도 돼요)") }, singleLine = true)
                 listOf("offline" to "기기 없이 (폰, PC 모두 잠금)", "use" to "정해서 사용 (기기, 시간, 앱 지정)", "rest" to "쉬는 시간 (자유)").forEach { (v, l) ->
                     Row(Modifier.fillMaxWidth().selectable(selected = type == v, onClick = { type = v }), verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = type == v, onClick = { type = v })
@@ -271,6 +273,7 @@ fun BlockDialog(initial: Block?, range: Pair<Int, Int>?, onDismiss: () -> Unit, 
                         OutlinedButton(onClick = { picking = true }) {
                             Text(if (phoneApps.isEmpty()) "허용 앱 고르기 (안 고르면 전부)" else "허용 앱 ${phoneApps.size}개")
                         }
+                        Hint("고른 앱은 바꾸기 전까지 다른 블록에도 그대로 들어가요.")
                     }
                     HorizontalDivider()
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -281,6 +284,7 @@ fun BlockDialog(initial: Block?, range: Pair<Int, Int>?, onDismiss: () -> Unit, 
                         OutlinedTextField(pcMin, { pcMin = it.filter(Char::isDigit).take(4) }, label = { Text("PC 사용 시간(분), 0 = 블록 내내") },
                             singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                         OutlinedTextField(pcApps, { pcApps = it }, label = { Text("허용 프로그램 (비우면 전부)") })
+                        Hint("고친 목록은 다음 블록에도 그대로 들어가요.")
                         Hint("예: chrome.exe, Code.exe, hwp.exe  (작업 관리자의 '세부 정보' 탭 이름)")
                     }
                 }
@@ -291,18 +295,20 @@ fun BlockDialog(initial: Block?, range: Pair<Int, Int>?, onDismiss: () -> Unit, 
             TextButton(onClick = {
                 val s = Policy.normalizeHm(start)
                 val e = Policy.normalizeHm(end)
-                if (s == null || e == null) { err = "시각은 07:00 같은 형식으로"; return@TextButton }
-                if (Policy.parseHm(s)!! >= Policy.parseHm(e)!!) { err = "끝 시각이 시작보다 늦어야 한다"; return@TextButton }
+                if (s == null || e == null) { err = "시각은 07:00 같은 형식으로 써 주세요"; return@TextButton }
+                if (Policy.parseHm(s)!! >= Policy.parseHm(e)!!) { err = "끝 시각이 시작보다 늦어야 해요"; return@TextButton }
+                val pcList = pcApps.split(',', ' ', '\n').map { it.trim() }.filter { it.isNotEmpty() }
                 val b = Block(
                     id = initial?.id ?: newId(),
                     title = title.trim(),
                     start = s, end = e, type = type,
                     phone = if (type == "use") DeviceRule(phoneOn, phoneMin.toIntOrNull() ?: 0, if (phoneOn) phoneApps else emptyList()) else null,
-                    pc = if (type == "use") DeviceRule(
-                        pcOn, pcMin.toIntOrNull() ?: 0,
-                        if (pcOn) pcApps.split(',', ' ', '\n').map { it.trim() }.filter { it.isNotEmpty() } else emptyList(),
-                    ) else null,
+                    pc = if (type == "use") DeviceRule(pcOn, pcMin.toIntOrNull() ?: 0, if (pcOn) pcList else emptyList()) else null,
                 )
+                if (type == "use") {
+                    if (phoneOn) store.lastPhoneApps = phoneApps
+                    if (pcOn) store.lastPcApps = pcList
+                }
                 onSave(b)
             }) { Text("확인") }
         },
@@ -330,7 +336,7 @@ fun AppPicker(selected: List<String>, onDone: (List<String>) -> Unit) {
         text = {
             Column {
                 OutlinedTextField(q, { q = it }, label = { Text("검색") }, singleLine = true)
-                Hint("전화와 홈 화면은 항상 허용된다")
+                Hint("전화와 홈 화면은 항상 허용돼요")
                 val list = apps
                 if (list == null) Text("불러오는 중")
                 else LazyColumn(Modifier.heightIn(max = 380.dp)) {

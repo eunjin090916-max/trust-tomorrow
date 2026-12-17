@@ -56,7 +56,7 @@ public static class AgentApp
     public static string Summary(AgentStatus s)
     {
         if (!s.Configured) return "내일의 나: 설정 필요";
-        if (s.LoginNeeded && s.Mode == "FREE") return "로그인이 풀렸다 (다시 로그인 필요)";
+        if (s.LoginNeeded && s.Mode == "FREE") return "로그인이 풀렸어요 (다시 로그인 필요)";
         var title = string.IsNullOrEmpty(s.BlockTitle) ? s.Describe : s.BlockTitle;
         return s.Mode switch
         {
@@ -141,7 +141,7 @@ public sealed class AgentContext : ApplicationContext
                         _updateVersion = tag;
                         _updateItem.Text = $"새 버전 받기 ({tag})";
                         _updateItem.Visible = true;
-                        _tray.ShowBalloonTip(8000, "새 버전이 나왔다", $"버전 {tag}. 아이콘을 오른쪽 클릭해 '새 버전 받기'를 누른다.", ToolTipIcon.Info);
+                        _tray.ShowBalloonTip(8000, "새 버전이 나왔어요", $"버전 {tag}. 아이콘을 오른쪽 클릭해 '새 버전 받기'를 눌러 주세요.", ToolTipIcon.Info);
                     }, null);
                 }
             }
@@ -196,7 +196,7 @@ public sealed class AgentContext : ApplicationContext
         _loginItem.Visible = _isTarget && s.LoginNeeded;
         if (!_isTarget)
         {
-            _tray.Text = "내일의 나: 이 계정은 제한 대상이 아니다";
+            _tray.Text = "내일의 나: 이 계정은 제한 대상이 아니에요";
             _tray.Icon = _icons["FREE"];
             _banner.Hide();
             return;
@@ -212,7 +212,7 @@ public sealed class AgentContext : ApplicationContext
         if (s.RemainingSec is int r && r <= 300 && _warnedBlock != s.BlockId)
         {
             _warnedBlock = s.BlockId;
-            _tray.ShowBalloonTip(8000, "5분 남았다", "정한 PC 사용 시간이 곧 끝난다. 저장해 둬라.", ToolTipIcon.Warning);
+            _tray.ShowBalloonTip(8000, "5분 남았어요", "정한 PC 사용 시간이 곧 끝나요. 저장해 두세요.", ToolTipIcon.Warning);
         }
 
         if (s.LogoffAtMs is long at) _banner.ShowCountdown(s, at);

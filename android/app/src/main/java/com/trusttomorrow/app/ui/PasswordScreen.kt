@@ -62,8 +62,8 @@ fun PasswordScreen(go: (Screen) -> Unit) {
                 enabled = !busy && cur.isNotEmpty() && new1.isNotEmpty() && new2.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("바꾸기") }
-            TextButton(onClick = { go(Screen.RESET) }, enabled = !busy) { Text("지금 비밀번호를 잊었다") }
-            Hint("바꾸면 PC 프로그램은 로그인이 풀린다. 이미 받은 일정은 계속 지켜진다.")
+            TextButton(onClick = { go(Screen.RESET) }, enabled = !busy) { Text("지금 비밀번호를 잊었어요") }
+            Hint("바꾸면 PC 프로그램은 로그인이 풀려요. 이미 받은 일정은 계속 지켜져요.")
         }
     }
 }

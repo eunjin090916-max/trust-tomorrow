@@ -11,6 +11,8 @@
 - PC 일정 편집: 편집 창(일반 권한)은 로그인 정보가 없다. `Core/EditorLink.cs`(이름 있는 파이프)로 서비스에 부탁하고, 서비스가 봉인과 형식을 다시 검사한 뒤 서버에 저장한다
 - 시간표 칸: 한 시간이 한 줄. 폰은 10분 6칸(`ui/TimeGrid.kt`), PC는 5분 12칸(`Agent/TimeGrid.cs`)
 - `docs/index.html`: GitHub Pages 다운로드 페이지
+- PC 설치: 시작 메뉴 바로가기는 매번, 공용 바탕화면 바로가기는 처음 한 번만 만든다(지운 사람에게 다시 생기지 않게)
+- 폰 기기 관리자 켜기 화면(ACTION_ADD_DEVICE_ADMIN)은 FLAG_ACTIVITY_NEW_TASK를 붙이면 안드로이드가 바로 닫는다. 결과를 받는 방식으로 연다
 - `.github/workflows/release.yml`: 릴리스 발행 시 APK, Setup.exe를 빌드해 첨부
 
 ## 지켜야 할 규칙
@@ -24,7 +26,9 @@
 - 애매하면 '자유' 쪽으로 판정한다 (데이터가 깨져도 기기가 잠기지 않게)
 - 전화, 긴급 전화, 홈 화면은 어떤 경우에도 막지 않는다
 - 서명 키(`android/keystore/`, `*.jks`)와 Supabase secret 키는 저장소에 넣지 않는다. 서명 키는 GitHub Secrets(KEYSTORE_BASE64, KEYSTORE_PASSWORD)에만 있다
-- 앱 화면 문구와 문서는 한국어 평서체(~다)
+- 앱 화면 문구와 사용자 문서(README, `docs/`, 메일 양식)는 한국어 경어체(해요체: ~해요, ~해 주세요). CLAUDE.md와 코드 주석은 평서체(~다)
+- 비상탈출 때 따라 쓰는 글귀는 `core/Quotes.kt`에 있다. 따라 쓰는 문장에는 한글, 띄어쓰기, `. , ? !`만 넣고(한글 키보드만으로 치게), 말한 사람과 출처는 `source`에 따로 둔다. `QuotesTest`가 검사한다
+- 새 블록의 허용 앱(폰)과 허용 프로그램(PC)은 마지막으로 정한 목록을 미리 넣는다
 
 ## 명령
 ```bash

@@ -41,6 +41,8 @@ public static class Installer
     public static string InstallDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "TrustTomorrow");
     public static string InstalledExe => Path.Combine(InstallDir, "TrustTomorrow.exe");
     private static string ShortcutPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), "내일의 나.lnk");
+    /// <summary>모든 사용자의 바탕화면(공용 바탕화면)에 두는 바로가기</summary>
+    private static string DesktopShortcutPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory), "내일의 나.lnk");
 
     public static bool IsAdmin() => new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
 
@@ -128,10 +130,10 @@ public static class Installer
         var bin = $"\"{exe}\" --service";
         if (ServiceExists()) Run("sc.exe", "config", ServiceName, "binPath=", bin, "start=", "auto", "DisplayName=", DisplayName);
         else Run("sc.exe", "create", ServiceName, "binPath=", bin, "start=", "auto", "DisplayName=", DisplayName);
-        Run("sc.exe", "description", ServiceName, "어제 정한 일정대로 PC 사용을 제한한다");
+        Run("sc.exe", "description", ServiceName, "어제 정한 일정대로 PC 사용을 제한해요");
         Run("sc.exe", "failure", ServiceName, "reset=", "0", "actions=", "restart/3000/restart/3000/restart/3000");
         Run("sc.exe", "failureflag", ServiceName, "1");
-        if (!ServiceExists()) throw new InvalidOperationException("서비스 등록에 실패했다");
+        if (!ServiceExists()) throw new InvalidOperationException("서비스 등록에 실패했어요");
     }
 
     private static void SetSafeBoot(bool on)
@@ -165,14 +167,14 @@ public static class Installer
         k.SetValue("EstimatedSize", (int)(new FileInfo(exe).Length / 1024), RegistryValueKind.DWord);
     }
 
-    private static void CreateShortcut(string exe)
+    private static bool CreateShortcut(string exe, string path)
     {
         try
         {
             var shellType = Type.GetTypeFromProgID("WScript.Shell");
-            if (shellType == null) return;
+            if (shellType == null) return false;
             dynamic shell = Activator.CreateInstance(shellType)!;
-            dynamic lnk = shell.CreateShortcut(ShortcutPath);
+            dynamic lnk = shell.CreateShortcut(path);
             lnk.TargetPath = exe;
             lnk.WorkingDirectory = InstallDir;
             lnk.Description = "오늘 일정과 상태 보기";
@@ -180,8 +182,21 @@ public static class Installer
             lnk.Save();
             Marshal.FinalReleaseComObject(lnk);
             Marshal.FinalReleaseComObject(shell);
+            return true;
         }
-        catch (Exception e) { Log.Write("바로가기 만들기 실패: " + e.Message); }
+        catch (Exception e)
+        {
+            Log.Write("바로가기 만들기 실패: " + e.Message);
+            return false;
+        }
+    }
+
+    /// <summary>바탕화면 바로가기는 처음 설치할 때 한 번만 만든다. 지운 사람에게 업데이트할 때마다 다시 생기지 않게</summary>
+    private static void CreateDesktopShortcutOnce(string exe)
+    {
+        using var k = Registry.LocalMachine.CreateSubKey(UninstallKey);
+        if (k.GetValue("DesktopShortcut") != null) return;
+        if (CreateShortcut(exe, DesktopShortcutPath)) k.SetValue("DesktopShortcut", 1, RegistryValueKind.DWord);
     }
 
     private static void StartService()
@@ -204,7 +219,7 @@ public static class Installer
         var result = new InstallResult();
         try
         {
-            if (!IsAdmin()) throw new InvalidOperationException("관리자 권한이 없다");
+            if (!IsAdmin()) throw new InvalidOperationException("관리자 권한이 없어요");
             Log.Write($"설치 시작: 버전 {AppInfo.Version}, 대상 {job.TargetUser}");
             StopService();
             KillOthers(job.CallerPid);
@@ -226,7 +241,7 @@ public static class Installer
             PrepareDataDirs();
             if (job.KeepConfig)
             {
-                if (!File.Exists(Paths.Config)) throw new InvalidOperationException("기존 설정이 없다. 로그인해서 설치해라");
+                if (!File.Exists(Paths.Config)) throw new InvalidOperationException("기존 설정이 없어요. 로그인해서 설치해 주세요");
             }
             else
             {
@@ -245,7 +260,8 @@ public static class Installer
 
             RegisterService(exe);
             RegisterUninstall(exe);
-            CreateShortcut(exe);
+            CreateShortcut(exe, ShortcutPath);
+            CreateDesktopShortcutOnce(exe);
             StartService();
             var target = job.KeepConfig ? JsonFile.Read<AppConfig>(Paths.Config)?.TargetUser ?? "" : job.TargetUser;
             result.TargetIsAdmin = Accounts.IsAdmin(target);
@@ -269,7 +285,7 @@ public static class Installer
             StartElevated("--uninstall");
             return 0;
         }
-        var ok = MessageBox.Show("이 PC에서 '믿는다, 내일의 나'를 지울까?\n지우면 PC 사용 제한이 풀린다.", "내일의 나 제거",
+        var ok = MessageBox.Show("이 PC에서 '믿는다, 내일의 나'를 지울까요?\n지우면 PC 사용 제한이 풀려요.", "내일의 나 제거",
             MessageBoxButtons.YesNo, MessageBoxIcon.Question);
         if (ok != DialogResult.Yes) return 0;
         try
@@ -280,7 +296,8 @@ public static class Installer
             SetSafeBoot(false);
             Registry.LocalMachine.DeleteSubKeyTree(UninstallKey, false);
             try { File.Delete(ShortcutPath); } catch { /* 무시 */ }
-            var wipe = MessageBox.Show("설정과 기록(C:\\ProgramData\\TrustTomorrow)도 지울까?", "내일의 나 제거",
+            try { File.Delete(DesktopShortcutPath); } catch { /* 무시 */ }
+            var wipe = MessageBox.Show("설정과 기록(C:\\ProgramData\\TrustTomorrow)도 지울까요?", "내일의 나 제거",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (wipe == DialogResult.Yes)
             {
@@ -289,12 +306,12 @@ public static class Installer
             // 실행 중인 자기 자신은 바로 못 지우므로, 몇 초 뒤 지우도록 맡긴다
             Process.Start(new ProcessStartInfo("cmd.exe", $"/c ping -n 4 127.0.0.1 > nul & rmdir /s /q \"{InstallDir}\"")
             { UseShellExecute = false, CreateNoWindow = true });
-            MessageBox.Show("지웠다.", "내일의 나 제거", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show("지웠어요.", "내일의 나 제거", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return 0;
         }
         catch (Exception e)
         {
-            MessageBox.Show("지우는 중 문제가 생겼다: " + e.Message, "내일의 나 제거", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("지우는 중 문제가 생겼어요: " + e.Message, "내일의 나 제거", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
     }

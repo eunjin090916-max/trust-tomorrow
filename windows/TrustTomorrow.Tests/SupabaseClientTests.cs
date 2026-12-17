@@ -79,7 +79,7 @@ public sealed class SupabaseClientTests : IDisposable
         Assert.Equal("u1", s.Uid);
         Assert.Equal("rt1", api.RefreshToken);
         var e = await Assert.ThrowsAsync<ApiException>(() => api.SignIn("me@test.com", "nope"));
-        Assert.Equal("이메일이나 비밀번호가 틀렸다", SupabaseClient.Friendly(e));
+        Assert.Equal("이메일이나 비밀번호가 틀렸어요", SupabaseClient.Friendly(e));
     }
 
     [Fact]

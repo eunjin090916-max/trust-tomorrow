@@ -56,7 +56,7 @@ fun ResetScreen(startEmail: String, fixedEmail: Boolean, onBack: () -> Unit, onD
         scope.launch {
             Sync.requestReset(ctx, email).onSuccess {
                 codeStep = true
-                info = "메일을 보냈다. 몇 분 안에 안 오면 스팸함과 이메일 주소를 확인해라."
+                info = "메일을 보냈어요. 몇 분 안에 안 오면 스팸함과 이메일 주소를 확인해 주세요."
             }.onFailure { err = it.message }
             busy = false
         }
@@ -86,7 +86,7 @@ fun ResetScreen(startEmail: String, fixedEmail: Boolean, onBack: () -> Unit, onD
             return@Column
         }
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (!codeStep) Hint("가입한 이메일로 확인 코드를 보낸다. 그 코드로 새 비밀번호를 정한다.")
+            if (!codeStep) Hint("가입한 이메일로 확인 코드를 보내요. 그 코드로 새 비밀번호를 정해요.")
             OutlinedTextField(
                 email, { email = it; err = null }, label = { Text("이메일") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 enabled = !fixedEmail && !codeStep && !busy,
@@ -111,11 +111,11 @@ fun ResetScreen(startEmail: String, fixedEmail: Boolean, onBack: () -> Unit, onD
                     enabled = !busy && (verified || code.length >= 6) && new1.isNotEmpty() && new2.isNotEmpty(),
                 ) { Text("새 비밀번호로 바꾸기") }
                 if (!verified) OutlinedButton(onClick = { send() }, enabled = mailOk, modifier = Modifier.fillMaxWidth()) { Text("코드 다시 받기") }
-                Hint("바꾸면 다른 기기는 로그인이 풀린다. 이미 받은 일정은 계속 지켜진다.")
+                Hint("바꾸면 다른 기기는 로그인이 풀려요. 이미 받은 일정은 계속 지켜져요.")
             } else {
                 Button(onClick = { send() }, enabled = mailOk, modifier = Modifier.fillMaxWidth()) { Text("코드 받기") }
                 // 메일 앱에 다녀오는 사이 앱이 꺼졌어도 받은 코드를 쓸 수 있게
-                TextButton(onClick = { codeStep = true; err = null }, enabled = mailOk) { Text("이미 코드를 받았다") }
+                TextButton(onClick = { codeStep = true; err = null }, enabled = mailOk) { Text("이미 코드를 받았어요") }
             }
         }
     }
@@ -125,8 +125,8 @@ fun ResetScreen(startEmail: String, fixedEmail: Boolean, onBack: () -> Unit, onD
 @Composable
 fun PasswordChangedCard(onOk: () -> Unit) {
     SectionCard(color = FreeGreen.copy(alpha = 0.12f)) {
-        Text("비밀번호를 바꿨다", fontWeight = FontWeight.Bold, color = FreeGreen)
-        Text("이 폰은 그대로 쓰면 된다. PC는 보안 때문에 로그인이 풀리니 새 비밀번호로 다시 로그인해라.")
+        Text("비밀번호를 바꿨어요", fontWeight = FontWeight.Bold, color = FreeGreen)
+        Text("이 폰은 그대로 쓰면 돼요. PC는 보안 때문에 로그인이 풀리니 새 비밀번호로 다시 로그인해 주세요.")
         Hint("PC 작업 표시줄의 시계 아이콘을 오른쪽 클릭 > '다시 로그인'")
         Button(onClick = onOk) { Text("확인") }
     }

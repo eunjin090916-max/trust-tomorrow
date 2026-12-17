@@ -72,8 +72,8 @@ class BlockerService : AccessibilityService() {
         val body = buildString {
             append(Policy.describe(d))
             if (range.isNotEmpty()) append("\n").append(range)
-            if (d.mode == Mode.LIMITED) append("\n\n지금은 정해 둔 앱만 쓸 수 있다.\n(${AppCatalog.label(this@BlockerService, pkg)} 차단)")
-            append("\n\n어제의 내가 정한 일정이다. 믿고 지키자.")
+            if (d.mode == Mode.LIMITED) append("\n\n지금은 정해 둔 앱만 쓸 수 있어요.\n(${AppCatalog.label(this@BlockerService, pkg)} 차단)")
+            append("\n\n어제의 내가 정한 일정이에요. 믿고 지켜요.")
         }
         if (overlay != null) {
             titleView?.text = title
