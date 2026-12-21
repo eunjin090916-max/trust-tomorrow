@@ -1,4 +1,4 @@
-# 믿는다, 내일의 나 — Claude Code 작업 메모
+# 일해라 내일의 나 — Claude Code 작업 메모
 
 전날 정한 폰/PC 사용 일정을 당일에는 못 바꾸게 하는 자기 통제 앱. 폰(안드로이드)과 PC(윈도우)가 Supabase 계정 하나로 일정을 공유한다.
 
@@ -11,6 +11,7 @@
 - PC 일정 편집: 편집 창(일반 권한)은 로그인 정보가 없다. `Core/EditorLink.cs`(이름 있는 파이프)로 서비스에 부탁하고, 서비스가 봉인과 형식을 다시 검사한 뒤 서버에 저장한다
 - 시간표 칸: 한 시간이 한 줄. 폰은 10분 6칸(`ui/TimeGrid.kt`), PC는 5분 12칸(`Agent/TimeGrid.cs`)
 - `docs/index.html`: GitHub Pages 다운로드 페이지
+- 이름: 전체 이름은 `일해라 내일의 나`, 짧은 이름은 `내일의 나`(폰 앱 이름, 바로가기, 작업 표시줄 알림). 영어 식별자 `TrustTomorrow`, `com.trusttomorrow.app`, 서비스 이름, 파일 이름은 바꾸지 않는다 (바꾸면 업데이트, 서명, 설치된 서비스가 이어지지 않는다)
 - PC 설치: 시작 메뉴 바로가기는 매번, 공용 바탕화면 바로가기는 처음 한 번만 만든다(지운 사람에게 다시 생기지 않게)
 - 폰 기기 관리자 켜기 화면(ACTION_ADD_DEVICE_ADMIN)은 FLAG_ACTIVITY_NEW_TASK를 붙이면 안드로이드가 바로 닫는다. 결과를 받는 방식으로 연다
 - `.github/workflows/release.yml`: 릴리스 발행 시 APK, Setup.exe를 빌드해 첨부

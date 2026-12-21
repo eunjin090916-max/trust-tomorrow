@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>TrustTomorrow</AssemblyName>
     <RootNamespace>TrustTomorrow</RootNamespace>
-    <Product>믿는다, 내일의 나</Product>
+    <Product>일해라 내일의 나</Product>
     <Company>TrustTomorrow</Company>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

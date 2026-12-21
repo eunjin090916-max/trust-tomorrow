@@ -26,7 +26,7 @@ public sealed class EditorForm : Form
     public EditorForm(Func<EditorRequest, Task<EditorReply>> send)
     {
         _send = send;
-        Text = "믿는다, 내일의 나 — 일정 짜기";
+        Text = "일해라 내일의 나 — 일정 짜기";
         Font = AgentApp.UiFont;
         BackColor = Color.White;
         Icon = AgentApp.MakeIcon(AgentApp.ModeColor("FREE"));

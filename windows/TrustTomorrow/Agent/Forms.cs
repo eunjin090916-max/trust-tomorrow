@@ -66,7 +66,7 @@ public sealed class StatusForm : Form
 
     public StatusForm()
     {
-        Text = "믿는다, 내일의 나";
+        Text = "일해라 내일의 나";
         Size = new Size(560, 520);
         StartPosition = FormStartPosition.CenterScreen;
         Font = AgentApp.UiFont;
