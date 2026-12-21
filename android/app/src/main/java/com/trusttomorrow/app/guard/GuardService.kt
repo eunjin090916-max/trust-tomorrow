@@ -36,6 +36,7 @@ class GuardService : Service() {
     private var lastTick = 0L
     @Volatile private var lastSyncAttempt = 0L
     private var lastText = ""
+    private lateinit var fallback: FallbackGuard
 
     override fun onCreate() {
         super.onCreate()
@@ -43,6 +44,14 @@ class GuardService : Service() {
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "보호 상태", NotificationManager.IMPORTANCE_LOW))
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         ServiceCompat.startForeground(this, NOTI_ID, build("보호 중"), type)
+        fallback = FallbackGuard(this)
+        // 접근성이 꺼졌을 때의 예비 감시는 빨리 반응해야 해서 따로 1초마다 돈다
+        scope.launch {
+            while (isActive) {
+                runCatching { fallback.check() }
+                delay(1_000)
+            }
+        }
         scope.launch {
             runCatching { Hardening.applyOwnerBaseline(this@GuardService) }
             while (isActive) {
@@ -64,6 +73,7 @@ class GuardService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
+        if (::fallback.isInitialized) fallback.stop()
         super.onDestroy()
     }
 
@@ -99,7 +109,7 @@ class GuardService : Service() {
     }
 
     private fun updateNotification(d: Decision) {
-        val text = summary(d)
+        val text = summary(d) + if (::fallback.isInitialized && fallback.active) " · 접근성 꺼짐, 예비 감시 중" else ""
         if (text == lastText) return
         lastText = text
         getSystemService(NotificationManager::class.java).notify(NOTI_ID, build(text))
