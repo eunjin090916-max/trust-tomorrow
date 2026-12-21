@@ -92,7 +92,7 @@ fun SetupScreen(onForgot: (String) -> Unit, onDone: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("믿는다, 내일의 나", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Navy)
+        Text("일해라 내일의 나", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Navy)
         Hint("어제의 내가 정한 일정대로 폰과 PC를 쓰게 돕는 앱이에요. 폰과 PC에서 같은 계정으로 로그인하면 일정이 공유돼요.")
         if (relogin) Text("로그인이 풀렸어요. 다시 로그인해 주세요. 그동안에도 저장된 일정은 그대로 지켜져요.", color = LockRed)
         Spacer(Modifier.height(8.dp))
@@ -134,7 +134,7 @@ fun HomeScreen(tick: Int, go: (Screen) -> Unit) {
     LaunchedEffect(Unit) { update = Updates.check(ctx) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Header("믿는다, 내일의 나")
+        Header("일해라 내일의 나")
         SectionCard(color = color.copy(alpha = 0.12f)) {
             Text("지금: $label", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = color)
             Text(Policy.describe(d))

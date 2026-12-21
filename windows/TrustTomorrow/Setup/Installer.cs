@@ -156,7 +156,7 @@ public static class Installer
     private static void RegisterUninstall(string exe)
     {
         using var k = Registry.LocalMachine.CreateSubKey(UninstallKey);
-        k.SetValue("DisplayName", "믿는다, 내일의 나");
+        k.SetValue("DisplayName", "일해라 내일의 나");
         k.SetValue("DisplayVersion", AppInfo.Version);
         k.SetValue("Publisher", "TrustTomorrow");
         k.SetValue("DisplayIcon", exe);
@@ -285,7 +285,7 @@ public static class Installer
             StartElevated("--uninstall");
             return 0;
         }
-        var ok = MessageBox.Show("이 PC에서 '믿는다, 내일의 나'를 지울까요?\n지우면 PC 사용 제한이 풀려요.", "내일의 나 제거",
+        var ok = MessageBox.Show("이 PC에서 '일해라 내일의 나'를 지울까요?\n지우면 PC 사용 제한이 풀려요.", "내일의 나 제거",
             MessageBoxButtons.YesNo, MessageBoxIcon.Question);
         if (ok != DialogResult.Yes) return 0;
         try
