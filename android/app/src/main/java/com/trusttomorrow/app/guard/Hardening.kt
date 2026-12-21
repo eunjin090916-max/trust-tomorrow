@@ -1,12 +1,14 @@
 package com.trusttomorrow.app.guard
 
 import android.Manifest
+import android.app.AppOpsManager
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
+import android.os.Process
 import android.os.UserManager
 import android.provider.Settings
 import com.trusttomorrow.app.core.Decision
@@ -39,6 +41,17 @@ object Hardening {
         val short = "${ctx.packageName}/.guard.BlockerService"
         return list.split(':').any { it.equals(full, true) || it.equals(short, true) }
     }
+
+    /** 다른 앱 위에 표시: 접근성이 꺼졌을 때 예비 가림막을 띄운다 */
+    fun canDrawOverlays(ctx: Context) = Settings.canDrawOverlays(ctx)
+
+    /** 사용 정보 접근: 접근성이 꺼졌을 때 맨 앞 앱을 알아낸다 */
+    fun hasUsageAccess(ctx: Context): Boolean = runCatching {
+        val ops = ctx.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        val mode = if (Build.VERSION.SDK_INT >= 29) ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName)
+        else @Suppress("DEPRECATION") ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName)
+        mode == AppOpsManager.MODE_ALLOWED
+    }.getOrDefault(false)
 
     fun isBatteryExempt(ctx: Context) =
         (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(ctx.packageName)

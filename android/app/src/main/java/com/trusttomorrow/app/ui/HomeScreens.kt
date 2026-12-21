@@ -207,6 +207,8 @@ fun ProtectionScreen(tick: Int, go: (Screen) -> Unit) {
     val secure = Hardening.canWriteSecure(ctx)
     val owner = Hardening.isDeviceOwner(ctx)
     val battery = Hardening.isBatteryExempt(ctx)
+    val overlayOk = Hardening.canDrawOverlays(ctx)
+    val usageOk = Hardening.hasUsageAccess(ctx)
     var confirmRelease by remember { mutableStateOf(false) }
     var showDisclosure by remember { mutableStateOf(false) }
     var released by remember { mutableStateOf(false) }
@@ -232,8 +234,8 @@ fun ProtectionScreen(tick: Int, go: (Screen) -> Unit) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Header("보호 설정") { go(Screen.HOME) }
-        Hint("  위에서부터 순서대로 켜면 돼요. 1~3은 폰에서 바로, 4~5는 PC와 USB 연결이 필요해요.")
-        Row2(acc, "1. 접근성 서비스 (필수)", "맨 앞에 뜬 앱 이름을 보고 쓰면 안 되는 앱을 가려요. 설정 > 설치된 앱(또는 설치된 서비스) > '내일의 나'를 켜요.") {
+        Hint("  위에서부터 순서대로 켜면 돼요. 1~4는 폰에서 바로, 5~6은 PC와 USB 연결이 필요해요. 보호 시간에는 설정 앱이 막히니 자유 시간에 켜 주세요.")
+        Row2(acc, "1. 접근성 서비스 (필수)", "화면에 뜬 앱(분할 화면, 팝업 창 포함)을 보고 쓰면 안 되는 앱을 가려요. 보호 시간에는 알림창과 최근 앱 화면도 바로 닫아요. 설정 > 설치된 앱(또는 설치된 서비스) > '내일의 나'를 켜요.") {
             Button(onClick = { showDisclosure = true }) { Text("접근성 설정 열기") }
         }
         Row2(battery, "2. 배터리 최적화 제외", "폰이 이 앱을 몰래 꺼버리지 않게 해요.") {
@@ -261,12 +263,27 @@ fun ProtectionScreen(tick: Int, go: (Screen) -> Unit) {
             }) { Text("기기 관리자 켜기") }
             adminMsg?.let { Text(it, color = LockRed) }
         }
-        Row2(secure, "4. 접근성 자동 복구 (PC 필요)", "쉬는 시간에 접근성을 꺼도 바로 다시 켜져요. PC에서 아래 명령을 한 번 실행해요.") {
+        Row2(overlayOk && usageOk, "4. 접근성을 꺼도 막기", "보호 시간에 누가 접근성을 꺼도, 맨 앞 앱을 확인해서 가림막을 계속 덮어요. 아래 두 권한을 켜요. 다음 화면 목록에서 '내일의 나'를 찾아 허용해 주세요.") {
+            if (!overlayOk) Button(onClick = {
+                runCatching {
+                    ctx.startActivity(
+                        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}"))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+            }) { Text("다른 앱 위에 표시 허용") }
+            if (!usageOk) Button(onClick = {
+                runCatching {
+                    ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }) { Text("사용 정보 접근 허용") }
+        }
+        Row2(secure, "5. 접근성 자동 복구 (PC 필요)", "쉬는 시간에 접근성을 꺼도 바로 다시 켜져요. PC에서 아래 명령을 한 번 실행해요.") {
             SelectionContainer {
                 Text("adb shell pm grant ${ctx.packageName} android.permission.WRITE_SECURE_SETTINGS", fontFamily = FontFamily.Monospace, fontSize = 12.sp)
             }
         }
-        Row2(owner, "5. Device Owner (가장 강함, PC 필요)", "안전 모드 부팅과 시계 변경을 막고, 잠금 시간에는 앱 자체를 일시 정지시켜요. 등록 전에 폰의 모든 계정(구글, 삼성)을 잠시 로그아웃해야 해요.") {
+        Row2(owner, "6. Device Owner (가장 강함, PC 필요)", "안전 모드 부팅과 시계 변경을 막고, 잠금 시간에는 앱 자체를 일시 정지시켜요. 등록 전에 폰의 모든 계정(구글, 삼성)을 잠시 로그아웃해야 해요.") {
             SelectionContainer {
                 Text("adb shell dpm set-device-owner ${ctx.packageName}/.guard.AdminReceiver", fontFamily = FontFamily.Monospace, fontSize = 12.sp)
             }
@@ -293,8 +310,9 @@ fun ProtectionScreen(tick: Int, go: (Screen) -> Unit) {
             title = { Text("접근성 권한을 쓰는 이유") },
             text = {
                 Text(
-                    "이 앱은 접근성 권한으로 '지금 화면 맨 앞에 뜬 앱의 이름'만 확인해요. " +
-                        "어제 정한 일정에서 쓰지 않기로 한 앱이면 그 위를 가림막으로 덮어요.\n\n" +
+                    "이 앱은 접근성 권한으로 '지금 화면에 떠 있는 앱의 이름'(분할 화면, 팝업 창 포함)만 확인해요. " +
+                        "어제 정한 일정에서 쓰지 않기로 한 앱이면 그 위를 가림막으로 덮어요. " +
+                        "보호 시간에는 알림창, 빠른 설정, 최근 앱 화면을 열면 바로 닫아요. 통화 중이거나 잠금 화면일 때는 닫지 않아요.\n\n" +
                         "화면에 보이는 글자, 입력 내용, 사진은 읽지 않아요. 앱 이름도 기기 밖으로 보내지 않아요.\n\n" +
                         "다음 화면에서 '내일의 나'를 찾아 켜 주세요. 켜지지 않고 '제한된 설정' 안내가 뜨면 " +
                         "설정 > 애플리케이션 > 내일의 나 > 오른쪽 위 메뉴 > '제한된 설정 허용'을 먼저 눌러 주세요."
